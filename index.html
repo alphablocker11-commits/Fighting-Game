@@ -2,1161 +2,190 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>لعبة القتال — طور التدريب</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>لعبة القتال</title>
 <style>
-  :root{ --accent:#7ec8ff; --accent2:#a78bfa; --btn-size:64px; }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;overflow:hidden;background:#0a0c14;font-family:system-ui,-apple-system,sans-serif;color:#e6edf7;touch-action:none;-webkit-user-select:none;user-select:none}
-
-  #game{
-    position:relative;width:100vw;height:100vh;
-    background:
-      radial-gradient(circle at 50% 120%, #1a2036 0%, #0a0c14 60%),
-      linear-gradient(180deg,#0f1322 0%,#0a0c14 100%);
-    overflow:hidden;
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    width:100%;height:100%;overflow:hidden;
+    background:#000;
+    touch-action:none;
+    -webkit-user-select:none;user-select:none;
+    font-family:Tahoma,"Segoe UI",sans-serif;
   }
-  #game.shake{animation:screenShake 220ms ease-out}
-  @keyframes screenShake{
-    0%,100%{transform:translate(0,0)}
-    25%{transform:translate(-6px,3px)}
-    50%{transform:translate(5px,-4px)}
-    75%{transform:translate(-3px,2px)}
-  }
-
-  #ground{
-    position:absolute;left:0;right:0;bottom:0;height:28%;
-    background:linear-gradient(180deg,rgba(40,50,80,.6),rgba(15,20,35,.95));
-    border-top:1px solid rgba(126,200,255,.15);
-  }
-
-  #player{
-    position:absolute;bottom:26%;left:35%;
-    transform:translateX(-50%);
-    transform-origin:bottom center;
-    will-change:transform;
-    filter:drop-shadow(0 8px 24px rgba(0,0,0,.6));
+  canvas{
+    display:block;
+    position:fixed;
     image-rendering:auto;
-    z-index:3;
-  }
-  #player.sprite{width:375px;height:auto}
-
-  .limb-fx{
-    position:absolute;pointer-events:none;z-index:4;border-radius:50%;
-    background:radial-gradient(circle, rgba(255,220,120,.9), rgba(255,150,80,0) 70%);
-    transform:scale(0);animation:limbStrike 320ms ease-out forwards;
-  }
-  .limb-fx.kick{
-    background:radial-gradient(circle, rgba(255,120,120,.9), rgba(255,80,120,0) 70%);
-    animation-duration:480ms;
-  }
-  .limb-fx.magic{
-    background:radial-gradient(circle, rgba(180,140,255,.95), rgba(120,80,255,0) 70%);
-    animation-duration:600ms;
-  }
-  @keyframes limbStrike{
-    0%{transform:scale(0);opacity:1}
-    40%{transform:scale(1.3);opacity:1}
-    100%{transform:scale(.2);opacity:0}
-  }
-
-  .shield-ring{
-    position:absolute;pointer-events:none;z-index:4;
-    border:4px solid rgba(126,200,255,.9);border-radius:50%;
-    box-shadow:0 0 30px rgba(126,200,255,.8), inset 0 0 20px rgba(126,200,255,.6);
-    transform:scale(.3);animation:shieldExpand 500ms ease-out forwards;
-  }
-  @keyframes shieldExpand{
-    0%{transform:scale(.3);opacity:1}
-    35%{transform:scale(1.05);opacity:1}
-    70%{transform:scale(1.05);opacity:.9}
-    100%{transform:scale(1.15);opacity:0}
-  }
-
-  .magic-burst{
-    position:absolute;pointer-events:none;z-index:5;border-radius:50%;
-    background:radial-gradient(circle, rgba(180,140,255,.9), rgba(80,40,200,0) 70%);
-    transform:scale(0);animation:magicBurst 700ms ease-out forwards;
-  }
-  @keyframes magicBurst{
-    0%{transform:scale(0) rotate(0);opacity:1}
-    50%{transform:scale(2.2) rotate(180deg);opacity:.9}
-    100%{transform:scale(3) rotate(360deg);opacity:0}
-  }
-
-  #dummy{
-    position:absolute;bottom:26%;left:65%;
-    transform:translateX(-50%);transform-origin:bottom center;
-    width:180px;height:260px;
-    background:linear-gradient(180deg,#3a4566,#232a44);
-    border:2px solid rgba(126,200,255,.35);
-    border-radius:40px 40px 12px 12px;
-    box-shadow:0 8px 24px rgba(0,0,0,.6), inset 0 -8px 20px rgba(0,0,0,.4);
-    z-index:2;transition:transform 80ms;
-  }
-  #dummy::before{
-    content:"";position:absolute;top:18px;left:50%;transform:translateX(-50%);
-    width:70px;height:70px;border-radius:50%;
-    background:radial-gradient(circle at 35% 35%,#5a6a9a,#2a3150);
-    border:2px solid rgba(126,200,255,.4);
-  }
-  #dummy::after{
-    content:"TRAINING";position:absolute;bottom:14px;left:0;right:0;text-align:center;
-    font-size:11px;letter-spacing:2px;color:rgba(126,200,255,.5);
-  }
-  #dummy.hit{animation:dummyHit 260ms ease-out}
-  @keyframes dummyHit{
-    0%{transform:translateX(-50%) rotate(0)}
-    30%{transform:translateX(calc(-50% + 16px)) rotate(6deg)}
-    100%{transform:translateX(-50%) rotate(0)}
-  }
-
-  .dmg-num{
-    position:absolute;font-weight:800;font-size:22px;color:#ffd166;
-    text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none;
-    animation:dmgFloat 800ms ease-out forwards;z-index:10;
-  }
-  .dmg-num.crit{color:#ff6b6b;font-size:28px}
-  .dmg-num.magic{color:#b48cff;font-size:30px}
-  @keyframes dmgFloat{
-    0%{opacity:0;transform:translateY(0) scale(.6)}
-    20%{opacity:1;transform:translateY(-10px) scale(1.15)}
-    100%{opacity:0;transform:translateY(-70px) scale(.9)}
-  }
-
-  #hud{
-    position:absolute;top:16px;left:16px;right:16px;
-    display:flex;justify-content:space-between;align-items:flex-start;
-    font-size:14px;opacity:.9;pointer-events:none;z-index:5;
-  }
-  .bar{width:180px;height:10px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden}
-  .bar>span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#4ade80,#22d3ee);transition:width .2s}
-
-  #training-panel{
-    position:absolute;top:16px;left:50%;transform:translateX(-50%);
-    background:rgba(15,20,35,.85);border:1px solid rgba(126,200,255,.25);
-    border-radius:14px;padding:10px 18px;backdrop-filter:blur(8px);
-    display:flex;gap:22px;align-items:center;z-index:6;font-size:13px;
-  }
-  #training-panel .stat{text-align:center}
-  #training-panel .stat b{display:block;font-size:18px;color:#7ec8ff;font-weight:800}
-  #training-panel .stat span{opacity:.7;font-size:11px}
-  #training-panel .combo{color:#ffd166}
-  #training-panel .timer{color:#ff8a8a}
-
-  #mode-bar{
-    position:absolute;top:80px;left:50%;transform:translateX(-50%);
-    display:flex;gap:8px;z-index:6;
-  }
-  .mode{
-    padding:6px 14px;border-radius:20px;font-size:12px;
-    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
-    color:#e6edf7;cursor:pointer;transition:all .15s;
-  }
-  .mode.active{background:rgba(126,200,255,.25);border-color:#7ec8ff;color:#fff}
-  .mode:hover{background:rgba(126,200,255,.15)}
-
-  /* ---------- أزرار التحكم ---------- */
-  #controls{
-    position:absolute;bottom:18px;left:0;right:0;
-    display:flex;justify-content:center;gap:10px;z-index:6;
-    transition:left .2s, right .2s;
-  }
-  #controls.pos-center{justify-content:center}
-  #controls.pos-right{justify-content:flex-end;padding-right:20px}
-  #controls.pos-left{justify-content:flex-start;padding-left:20px}
-
-  .btn{
-    width:var(--btn-size);height:var(--btn-size);border-radius:50%;
-    background:rgba(126,200,255,.12);border:1px solid rgba(126,200,255,.35);
-    color:#e6edf7;font-size:calc(var(--btn-size) * 0.34);
-    display:flex;align-items:center;justify-content:center;
-    -webkit-tap-highlight-color:transparent;backdrop-filter:blur(6px);
-    cursor:pointer;transition:transform 60ms,background 60ms;
     touch-action:none;
   }
-  .btn:active{transform:scale(.92);background:rgba(126,200,255,.3)}
-  .btn.punch{background:rgba(255,120,120,.15);border-color:rgba(255,120,120,.4)}
-  .btn.kick{background:rgba(255,200,80,.15);border-color:rgba(255,200,80,.4)}
-  .btn.block{background:rgba(120,200,255,.18);border-color:rgba(120,200,255,.5)}
-  .btn.crouch{background:rgba(160,255,160,.12);border-color:rgba(160,255,160,.35)}
-  .btn.magic{background:rgba(180,140,255,.2);border-color:rgba(180,140,255,.6);box-shadow:0 0 18px rgba(180,140,255,.4)}
-
-  /* ---------- D-Pad ---------- */
-  #dpad{
-    position:absolute;bottom:18px;left:20px;z-index:7;
-    display:none;grid-template-columns:repeat(3,var(--btn-size));
-    grid-template-rows:repeat(3,var(--btn-size));gap:4px;
+  /* شاشة تحميل تظهر حتى تُحمّل الصور */
+  #loader{
+    position:fixed;inset:0;
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    background:#0a0a12;
+    color:#e8e8f0;
+    z-index:9999;
+    transition:opacity .6s ease;
+    font-family:Tahoma,sans-serif;
   }
-  #dpad.show{display:grid}
-  #dpad .dpad-btn{
-    background:rgba(126,200,255,.12);border:1px solid rgba(126,200,255,.35);
-    border-radius:12px;display:flex;align-items:center;justify-content:center;
-    font-size:calc(var(--btn-size)*0.4);color:#e6edf7;cursor:pointer;
-    -webkit-tap-highlight-color:transparent;backdrop-filter:blur(6px);
-    touch-action:none;
+  #loader.hide{opacity:0;pointer-events:none}
+  #loader h1{
+    font-size:clamp(22px,5vw,42px);
+    margin-bottom:20px;
+    letter-spacing:2px;
+    background:linear-gradient(90deg,#ff7a2a,#ffe14a,#59c8ff,#a24bff,#9ff5d6);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    text-align:center;
   }
-  #dpad .dpad-btn:active{background:rgba(126,200,255,.35)}
-  #dpad .dpad-up{grid-column:2;grid-row:1}
-  #dpad .dpad-left{grid-column:1;grid-row:2}
-  #dpad .dpad-right{grid-column:3;grid-row:2}
-  #dpad .dpad-down{grid-column:2;grid-row:3}
-  #dpad .dpad-center{grid-column:2;grid-row:2;background:transparent;border:none}
-
-  /* ---------- إعدادات ---------- */
-  #settings-btn{
-    position:absolute;top:16px;right:70px;z-index:7;
-    width:42px;height:42px;border-radius:50%;
-    background:rgba(126,200,255,.15);border:1px solid rgba(126,200,255,.4);
+  #loader .bar{
+    width:min(280px,70vw);height:6px;
+    background:#1a1a2a;border-radius:4px;
+    overflow:hidden;margin-top:10px;
+  }
+  #loader .bar > div{
+    height:100%;width:0%;
+    background:linear-gradient(90deg,#ff7a2a,#ffe14a);
+    transition:width .3s ease;
+    border-radius:4px;
+  }
+  #loader p{
+    margin-top:14px;
+    font-size:13px;
+    color:#888;
+  }
+  #tap-hint{
+    position:fixed;inset:0;
     display:flex;align-items:center;justify-content:center;
-    cursor:pointer;font-size:18px;transition:background .15s;
+    background:rgba(0,0,0,.6);
+    color:#fff;font-size:18px;
+    z-index:9998;
+    cursor:pointer;
+    text-align:center;
+    padding:20px;
+    font-family:Tahoma,sans-serif;
   }
-  #settings-btn:hover{background:rgba(126,200,255,.3)}
-
-  #settings-panel{
-    position:absolute;top:70px;right:16px;z-index:8;
-    background:rgba(15,20,35,.95);border:1px solid rgba(126,200,255,.3);
-    border-radius:14px;padding:16px;backdrop-filter:blur(10px);
-    min-width:260px;display:none;
+  #tap-hint.hide{display:none}
+  #tap-hint .box{
+    padding:20px 28px;
+    border:2px solid rgba(255,255,255,.3);
+    border-radius:14px;
+    background:rgba(20,20,30,.85);
+    animation:pulse 2s infinite;
   }
-  #settings-panel.show{display:block}
-  #settings-panel h3{font-size:14px;margin-bottom:12px;color:#7ec8ff}
-  .setting-row{margin-bottom:12px}
-  .setting-row label{display:block;font-size:12px;opacity:.8;margin-bottom:6px}
-  .setting-options{display:flex;gap:6px;flex-wrap:wrap}
-  .setting-options button{
-    padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.15);
-    background:rgba(255,255,255,.06);color:#e6edf7;font-size:12px;cursor:pointer;
-    transition:all .15s;
-  }
-  .setting-options button.active{background:rgba(126,200,255,.3);border-color:#7ec8ff;color:#fff}
-
-  #mute-btn{
-    position:absolute;top:16px;right:16px;z-index:7;
-    width:42px;height:42px;border-radius:50%;
-    background:rgba(126,200,255,.15);border:1px solid rgba(126,200,255,.4);
-    display:flex;align-items:center;justify-content:center;
-    cursor:pointer;font-size:18px;transition:background .15s;
-  }
-  #mute-btn:hover{background:rgba(126,200,255,.3)}
-
-  #game-loader{
-    position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
-    background:rgba(10,12,20,.85);backdrop-filter:blur(6px);color:#e6edf7;
-  }
-  .loader-box{text-align:center}
-  .loader-ring{width:56px;height:56px;margin:0 auto 16px;border:4px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
-  .loader-text{font-size:16px;margin-bottom:12px}
-  .loader-bar{width:220px;height:6px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden;margin:0 auto}
-  .loader-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
-  @keyframes spin{to{transform:rotate(360deg)}}
-
-  #result-modal{
-    position:absolute;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
-    background:rgba(10,12,20,.8);backdrop-filter:blur(8px);
-  }
-  #result-modal.show{display:flex}
-  .result-card{
-    background:rgba(20,26,45,.95);border:1px solid rgba(126,200,255,.3);
-    border-radius:20px;padding:28px 36px;text-align:center;min-width:280px;
-    box-shadow:0 20px 60px rgba(0,0,0,.6);
-  }
-  .result-card h2{font-size:22px;margin-bottom:18px;color:#7ec8ff}
-  .result-card .row{display:flex;justify-content:space-between;gap:40px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
-  .result-card .row b{color:#ffd166}
-  .result-card button{
-    margin-top:20px;padding:10px 28px;border-radius:12px;border:none;
-    background:linear-gradient(90deg,#7ec8ff,#a78bfa);color:#0a0c14;
-    font-weight:800;font-size:14px;cursor:pointer;
+  @keyframes pulse{
+    0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,200,100,.4)}
+    50%{transform:scale(1.04);box-shadow:0 0 0 12px rgba(255,200,100,0)}
   }
 </style>
 </head>
 <body>
 
-<div id="game">
-  <div id="ground"></div>
-  <img id="player" class="sprite" alt="player" />
-  <div id="dummy"></div>
+<canvas id="c"></canvas>
 
-  <div id="hud">
-    <div>
-      <div style="margin-bottom:6px">اللاعب</div>
-      <div class="bar"><span id="hp-player"></span></div>
-    </div>
-    <div style="text-align:left">
-      <div style="margin-bottom:6px">الدمية</div>
-      <div class="bar"><span id="hp-enemy" style="background:linear-gradient(90deg,#f87171,#fb923c)"></span></div>
-    </div>
-  </div>
-
-  <div id="training-panel">
-    <div class="stat"><b id="t-timer" class="timer">60</b><span>ثانية</span></div>
-    <div class="stat"><b id="t-hits">0</b><span>ضربات</span></div>
-    <div class="stat"><b id="t-combo" class="combo">0</b><span>كومبو</span></div>
-    <div class="stat"><b id="t-accuracy">100%</b><span>دقة</span></div>
-    <div class="stat"><b id="t-dps">0</b><span>DPS</span></div>
-  </div>
-
-  <div id="mode-bar">
-    <div class="mode active" data-mode="free">حر</div>
-    <div class="mode" data-mode="punch">لكمات</div>
-    <div class="mode" data-mode="kick">ركلات</div>
-    <div class="mode" data-mode="block">صد</div>
-  </div>
-
-  <div id="controls" class="pos-center">
-    <div class="btn punch" data-act="punch">👊</div>
-    <div class="btn kick"  data-act="kick">🦵</div>
-    <div class="btn block" data-act="block">🛡️</div>
-    <div class="btn crouch" data-act="crouch">⬇️</div>
-    <div class="btn magic" data-act="magic">✨</div>
-  </div>
-
-  <div id="dpad">
-    <div class="dpad-btn dpad-up" data-dir="up">▲</div>
-    <div class="dpad-btn dpad-left" data-dir="left">◀</div>
-    <div class="dpad-btn dpad-center"></div>
-    <div class="dpad-btn dpad-right" data-dir="right">▶</div>
-    <div class="dpad-btn dpad-down" data-dir="down">▼</div>
-  </div>
-
-  <div id="settings-btn">⚙️</div>
-  <div id="mute-btn">🔊</div>
-
-  <div id="settings-panel">
-    <h3>إعدادات التحكم</h3>
-    <div class="setting-row">
-      <label>حجم الأزرار</label>
-      <div class="setting-options" id="opt-size">
-        <button data-size="sm">صغير</button>
-        <button data-size="md" class="active">متوسط</button>
-        <button data-size="lg">كبير</button>
-        <button data-size="xl">ضخم</button>
-      </div>
-    </div>
-    <div class="setting-row">
-      <label>موقع الأزرار</label>
-      <div class="setting-options" id="opt-pos">
-        <button data-pos="center" class="active">أسفل وسط</button>
-        <button data-pos="right">أسفل يمين</button>
-        <button data-pos="left">أسفل يسار</button>
-      </div>
-    </div>
-    <div class="setting-row">
-      <label>الاتجاهات</label>
-      <div class="setting-options" id="opt-dir">
-        <button data-dir="normal" class="active">أزرار عادية</button>
-        <button data-dir="dpad">D-Pad</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="result-modal">
-    <div class="result-card">
-      <h2>انتهى التمرين!</h2>
-      <div class="row"><span>الضربات</span><b id="r-hits">0</b></div>
-      <div class="row"><span>أعلى كومبو</span><b id="r-combo">0</b></div>
-      <div class="row"><span>الدقة</span><b id="r-accuracy">0%</b></div>
-      <div class="row"><span>DPS</span><b id="r-dps">0</b></div>
-      <div class="row"><span>التقييم</span><b id="r-rank">C</b></div>
-      <button id="r-restart">تمرين مرة أخرى</button>
-    </div>
-  </div>
+<!-- شاشة التحميل -->
+<div id="loader">
+  <h1>🥷 لعبة القتال</h1>
+  <div class="bar"><div id="bar"></div></div>
+  <p id="status">جاري تحميل الشخصيات…</p>
 </div>
 
-<script src="sprites-data.js"></script>
+<!-- نقرة لتفعيل الصوت -->
+<div id="tap-hint" class="hide">
+  <div class="box">👆 اضغط في أي مكان لبدء اللعبة وتفعيل الصوت</div>
+</div>
 
 <script>
-/* ============================================================
-   1) محرك الصوت (مختصر كما كان)
-   ============================================================ */
-const AudioEngine = {
-  ctx:null, master:null, musicGain:null, sfxGain:null, muted:false,
-  musicNodes:[], musicPlaying:false,
-  init(){
-    if (this.ctx) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain(); this.master.gain.value = 0.9;
-    this.master.connect(this.ctx.destination);
-    this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0.18;
-    this.musicGain.connect(this.master);
-    this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 0.7;
-    this.sfxGain.connect(this.master);
-  },
-  resume(){ if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
-  noiseBuffer(duration){
-    const len = this.ctx.sampleRate * duration;
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random()*2 - 1;
-    return buf;
-  },
-  playTone(freq, dur, type='sine', vol=0.3, dest=null, detune=0){
-    const t = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = type; osc.frequency.setValueAtTime(freq, t);
-    if (detune) osc.detune.value = detune;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    osc.connect(g).connect(dest || this.sfxGain);
-    osc.start(t); osc.stop(t + dur + 0.02);
-    return osc;
-  },
-  playNoise(dur, vol=0.4, filterFreq=2000, dest=null){
-    const t = this.ctx.currentTime;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noiseBuffer(dur);
-    const filt = this.ctx.createBiquadFilter();
-    filt.type = 'bandpass'; filt.frequency.value = filterFreq; filt.Q.value = 0.8;
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    src.connect(filt).connect(g).connect(dest || this.sfxGain);
-    src.start(t); src.stop(t + dur);
-  },
-  sfxPunch(){ this.playNoise(0.12, 0.55, 1800); this.playTone(120, 0.14, 'sine', 0.4); this.playTone(80, 0.18, 'triangle', 0.3); },
-  sfxKick(){ this.playNoise(0.18, 0.65, 900); this.playTone(70, 0.22, 'sine', 0.5); this.playTone(50, 0.28, 'triangle', 0.4); },
-  sfxBlock(){ this.playTone(880, 0.15, 'sine', 0.25); this.playTone(1320, 0.2, 'sine', 0.2); this.playTone(1760, 0.25, 'sine', 0.15); },
-  sfxHitDummy(crit=false){ this.playNoise(0.14, 0.6, crit ? 600 : 1400); this.playTone(crit ? 90 : 140, 0.18, 'sine', 0.45); if (crit) this.playTone(55, 0.35, 'triangle', 0.4); },
-  sfxPain(){
-    const t = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(340, t);
-    osc.frequency.exponentialRampToValueAtTime(120, t + 0.4);
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(0.28, t + 0.05);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-    osc.connect(g).connect(this.sfxGain);
-    osc.start(t); osc.stop(t + 0.5);
-  },
-  sfxCombo(level){
-    const base = 440 + Math.min(level, 10) * 55;
-    this.playTone(base, 0.12, 'square', 0.18);
-    this.playTone(base * 1.5, 0.14, 'sine', 0.15);
-  },
-  sfxClick(){ this.playTone(1200, 0.05, 'square', 0.08); },
-  sfxJump(){ this.playTone(300, 0.15, 'sine', 0.3); this.playTone(450, 0.12, 'triangle', 0.2); },
-  sfxLand(){ this.playNoise(0.1, 0.4, 700); this.playTone(90, 0.12, 'sine', 0.3); },
-  sfxMagic(){
-    // صوت سحر: سلاسل تصاعدية + رنين
-    const notes = [523, 659, 784, 1046, 1318];
-    notes.forEach((f, i) => {
-      const t = this.ctx.currentTime + i * 0.06;
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = 'triangle'; osc.frequency.setValueAtTime(f, t);
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.25, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-      osc.connect(g).connect(this.sfxGain);
-      osc.start(t); osc.stop(t + 0.45);
-    });
-    this.playNoise(0.5, 0.3, 2500);
-  },
-  sfxEndTraining(){
-    const notes = [523, 659, 784, 1046];
-    notes.forEach((f, i) => setTimeout(() => this.playTone(f, 0.3, 'triangle', 0.25), i * 140));
-    setTimeout(() => this.playNoise(0.6, 0.15, 3000), 550);
-  },
-  startMusic(){ if (this.musicPlaying) return; this.musicPlaying = true; this._musicLoop(); },
-  stopMusic(){ this.musicPlaying = false; this.musicNodes.forEach(n => { try{ n.stop(); }catch(e){} }); this.musicNodes = []; },
-  _musicLoop(){
-    if (!this.musicPlaying) return;
-    const t = this.ctx.currentTime;
-    const barLen = 2.0;
-    for (let i = 0; i < 4; i++){
-      const time = t + i * (barLen / 4);
-      const kick = this.ctx.createOscillator();
-      const kg = this.ctx.createGain();
-      kick.type = 'sine';
-      kick.frequency.setValueAtTime(110, time);
-      kick.frequency.exponentialRampToValueAtTime(45, time + 0.12);
-      kg.gain.setValueAtTime(0.9, time);
-      kg.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
-      kick.connect(kg).connect(this.musicGain);
-      kick.start(time); kick.stop(time + 0.2);
-      this.musicNodes.push(kick);
-      if (i === 1 || i === 3){
-        const snare = this.ctx.createBufferSource();
-        snare.buffer = this.noiseBuffer(0.12);
-        const sf = this.ctx.createBiquadFilter();
-        sf.type = 'bandpass'; sf.frequency.value = 1800; sf.Q.value = 1.2;
-        const sg = this.ctx.createGain();
-        sg.gain.setValueAtTime(0.5, time);
-        sg.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
-        snare.connect(sf).connect(sg).connect(this.musicGain);
-        snare.start(time); snare.stop(time + 0.12);
-        this.musicNodes.push(snare);
-      }
-    }
-    const bassPattern = [110, 116.54, 146.83, 110];
-    bassPattern.forEach((freq, i) => {
-      const time = t + i * (barLen / 4);
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq / 2, time);
-      g.gain.setValueAtTime(0.001, time);
-      g.gain.linearRampToValueAtTime(0.35, time + 0.05);
-      g.gain.exponentialRampToValueAtTime(0.001, time + barLen / 4 - 0.05);
-      const filt = this.ctx.createBiquadFilter();
-      filt.type = 'lowpass'; filt.frequency.value = 600;
-      osc.connect(filt).connect(g).connect(this.musicGain);
-      osc.start(time); osc.stop(time + barLen / 4);
-      this.musicNodes.push(osc);
-    });
-    if (Math.random() < 0.6){
-      const leadNotes = [440, 493.88, 523.25, 587.33, 440];
-      leadNotes.forEach((f, i) => {
-        const time = t + i * 0.25;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'square'; osc.frequency.setValueAtTime(f, time);
-        g.gain.setValueAtTime(0.001, time);
-        g.gain.linearRampToValueAtTime(0.08, time + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
-        osc.connect(g).connect(this.musicGain);
-        osc.start(time); osc.stop(time + 0.25);
-        this.musicNodes.push(osc);
-      });
-    }
-    setTimeout(() => {
-      this.musicNodes = this.musicNodes.filter(n => { try { return n.playbackState !== 'finished'; } catch(e){ return false; } });
-      this._musicLoop();
-    }, barLen * 1000);
-  },
-  toggleMute(){ this.muted = !this.muted; this.master.gain.value = this.muted ? 0 : 0.9; return this.muted; }
-};
+// ===== تحميل الملفات بالترتيب الصحيح =====
+(function(){
+  const loader = document.getElementById('loader');
+  const bar = document.getElementById('bar');
+  const status = document.getElementById('status');
+  const tapHint = document.getElementById('tap-hint');
 
-/* ============================================================
-   2) الإعدادات
-   ============================================================ */
-const CFG = {
-  BASE_HEIGHT: 1080,
-  SPRITE_BASE_SIZE: 375,
-  MAX_SPRITE_SIZE: 750,
-  CACHE_KEY: 'sprites_cache_v1',
-  TRAINING_DURATION: 60,
-  COMBO_WINDOW: 900,
-  GRAVITY: 2200,
-  JUMP_VELOCITY: -900,
-};
-
-/* الإعدادات المحفوظة */
-const Settings = {
-  btnSize: 'md',
-  btnPos: 'center',
-  dirMode: 'normal',
-  load(){
-    try {
-      const s = JSON.parse(localStorage.getItem('gameSettings') || '{}');
-      if (s.btnSize) this.btnSize = s.btnSize;
-      if (s.btnPos) this.btnPos = s.btnPos;
-      if (s.dirMode) this.dirMode = s.dirMode;
-    } catch(e){}
-  },
-  save(){
-    localStorage.setItem('gameSettings', JSON.stringify({
-      btnSize: this.btnSize, btnPos: this.btnPos, dirMode: this.dirMode
-    }));
-  },
-  applySize(){
-    const map = { sm: '48px', md: '64px', lg: '80px', xl: '100px' };
-    document.documentElement.style.setProperty('--btn-size', map[this.btnSize] || '64px');
-  },
-  applyPos(){
-    const c = document.getElementById('controls');
-    c.classList.remove('pos-center','pos-right','pos-left');
-    c.classList.add('pos-' + this.btnPos);
-  },
-  applyDir(){
-    const dpad = document.getElementById('dpad');
-    if (this.dirMode === 'dpad') dpad.classList.add('show');
-    else dpad.classList.remove('show');
+  // تحديث شريط التحميل
+  let progress = 0;
+  function setProgress(p, msg){
+    progress = p;
+    bar.style.width = p + '%';
+    if(msg) status.textContent = msg;
   }
-};
 
-/* ============================================================
-   3) الحجم المتجاوب + كاش + تحميل
-   ============================================================ */
-function getSpriteScale(){
-  const h = window.innerHeight * (window.devicePixelRatio || 1);
-  return Math.min(CFG.MAX_SPRITE_SIZE / CFG.SPRITE_BASE_SIZE,
-                  Math.max(1, h / CFG.BASE_HEIGHT));
-}
-function applyResponsiveSpriteSize(el){
-  if (!el) return;
-  const s = getSpriteScale();
-  el.style.width = (CFG.SPRITE_BASE_SIZE * s) + 'px';
-  el.style.height = 'auto';
-}
-window.addEventListener('resize', () => applyResponsiveSpriteSize(playerEl));
-
-const SpriteCache = {
-  _db:null,
-  async open(){
-    if (this._db) return this._db;
-    return new Promise((res, rej) => {
-      const req = indexedDB.open('gameSprites', 1);
-      req.onupgradeneeded = () => req.result.createObjectStore('sprites');
-      req.onsuccess = () => { this._db = req.result; res(this._db); };
-      req.onerror = () => rej(req.error);
-    });
-  },
-  async get(k){
-    try{
-      const db = await this.open();
-      return new Promise(res => {
-        const tx = db.transaction('sprites','readonly');
-        const r = tx.objectStore('sprites').get(k);
-        r.onsuccess = () => res(r.result || null);
-        r.onerror = () => res(null);
-      });
-    }catch{ return null; }
-  },
-  async set(k,v){
-    try{
-      const db = await this.open();
-      const tx = db.transaction('sprites','readwrite');
-      tx.objectStore('sprites').put(v,k);
-    }catch{}
-  }
-};
-
-function showLoadingUI(){
-  if (document.getElementById('game-loader')) return;
-  const el = document.createElement('div');
-  el.id = 'game-loader';
-  el.innerHTML = `<div class="loader-box">
-      <div class="loader-ring"></div>
-      <div class="loader-text">جاري تحضير الشخصيات…</div>
-      <div class="loader-bar"><span></span></div>
-    </div>`;
-  document.body.appendChild(el);
-}
-function hideLoadingUI(){ const el = document.getElementById('game-loader'); if (el) el.remove(); }
-
-async function loadSpritesOptimized(){
-  showLoadingUI();
-  const bar = document.querySelector('#game-loader .loader-bar span');
-  const cached = await SpriteCache.get(CFG.CACHE_KEY);
-  if (cached){
-    window.SPD = Object.assign(window.SPD || {}, cached);
-    if (bar) bar.style.width = '100%';
-    hideLoadingUI();
-    return;
-  }
-  const SPD = window.SPD || {};
-  const keys = Object.keys(SPD);
-  for (let i = 0; i < keys.length; i++){
-    if (bar) bar.style.width = ((i+1)/keys.length*100)+'%';
-    await new Promise(r => requestAnimationFrame(r));
-  }
-  await SpriteCache.set(CFG.CACHE_KEY, SPD);
-  hideLoadingUI();
-}
-
-/* ============================================================
-   4) العناصر والحالة
-   ============================================================ */
-const playerEl  = document.getElementById('player');
-const dummyEl   = document.getElementById('dummy');
-const gameEl    = document.getElementById('game');
-const hpPlayer  = document.getElementById('hp-player');
-const hpEnemy   = document.getElementById('hp-enemy');
-const controls  = document.getElementById('controls');
-const modeBar   = document.getElementById('mode-bar');
-const muteBtn   = document.getElementById('mute-btn');
-const settingsBtn = document.getElementById('settings-btn');
-const settingsPanel = document.getElementById('settings-panel');
-const dpadEl = document.getElementById('dpad');
-
-const State = {
-  crouching:false, blocking:false, busy:false,
-  mode:'free',
-  y:0, vy:0, onGround:true, jumpLoopId:null,
-  training:{
-    active:false, timeLeft:CFG.TRAINING_DURATION, hits:0, combo:0,
-    maxCombo:0, attempted:0, succeeded:0, lastHitAt:0, startAt:0, timerId:null,
-  },
-  hp:{player:100, enemy:100},
-};
-
-/* ============================================================
-   5) الحركات — استجابة فورية (بدون setBusy طويل)
-   ============================================================ */
-function isBusy(){ return State.busy; }
-function setBusy(ms){ State.busy = true; setTimeout(() => State.busy = false, ms); }
-
-function applyCrouch(){
-  if (State.crouching || !State.onGround) return;
-  State.crouching = true;
-  playerEl.style.transition = 'transform 300ms ease-out';
-  playerEl.style.transform = 'translateX(-50%) translateY(12%) scaleY(.85) scaleX(1.05)';
-  playerEl.style.transformOrigin = 'bottom center';
-}
-function clearCrouch(){
-  if (!State.crouching) return;
-  State.crouching = false;
-  playerEl.style.transition = 'transform 300ms ease-out';
-  playerEl.style.transform = 'translateX(-50%) scaleX(1)';
-}
-
-function spawnLimbFX(kind){
-  const rect = playerEl.getBoundingClientRect();
-  const pRect = gameEl.getBoundingClientRect();
-  const fx = document.createElement('div');
-  fx.className = 'limb-fx' + (kind === 'kick' ? ' kick' : kind === 'magic' ? ' magic' : '');
-  const size = kind === 'kick' ? 110 : kind === 'magic' ? 140 : 80;
-  const offsetX = kind === 'kick' ? rect.width * 0.35 : kind === 'magic' ? rect.width * 0.5 : rect.width * 0.42;
-  const offsetY = kind === 'kick' ? rect.height * 0.55 : kind === 'magic' ? rect.height * 0.4 : rect.height * 0.35;
-  fx.style.left = (rect.left - pRect.left + offsetX) + 'px';
-  fx.style.top  = (rect.top  - pRect.top  + offsetY) + 'px';
-  fx.style.width  = size + 'px';
-  fx.style.height = size + 'px';
-  gameEl.appendChild(fx);
-  setTimeout(() => fx.remove(), kind === 'kick' ? 500 : kind === 'magic' ? 650 : 350);
-}
-
-function spawnShieldRing(){
-  const rect = playerEl.getBoundingClientRect();
-  const pRect = gameEl.getBoundingClientRect();
-  const ring = document.createElement('div');
-  ring.className = 'shield-ring';
-  const size = Math.max(rect.width, rect.height) * 0.9;
-  ring.style.left = (rect.left - pRect.left + rect.width/2 - size/2) + 'px';
-  ring.style.top  = (rect.top  - pRect.top  + rect.height/2 - size/2) + 'px';
-  ring.style.width  = size + 'px';
-  ring.style.height = size + 'px';
-  gameEl.appendChild(ring);
-  setTimeout(() => ring.remove(), 520);
-}
-
-function spawnMagicBurst(){
-  const rect = playerEl.getBoundingClientRect();
-  const pRect = gameEl.getBoundingClientRect();
-  const burst = document.createElement('div');
-  burst.className = 'magic-burst';
-  const size = Math.max(rect.width, rect.height) * 1.2;
-  burst.style.left = (rect.left - pRect.left + rect.width/2 - size/2) + 'px';
-  burst.style.top  = (rect.top  - pRect.top  + rect.height/2 - size/2) + 'px';
-  burst.style.width  = size + 'px';
-  burst.style.height = size + 'px';
-  gameEl.appendChild(burst);
-  setTimeout(() => burst.remove(), 750);
-}
-
-/* ---------- سحر الشخصية ---------- */
-const CharacterMagic = {
-  nj: {
-    name: 'عاصفة الشرارات',
-    damage: 30,
-    color: '#b48cff',
-    execute(){ this._storm(); },
-    _storm(){
-      // 6 شرارات متتالية
-      for (let i = 0; i < 6; i++){
-        setTimeout(() => {
-          if (!State.training.active) return;
-          const rect = dummyEl.getBoundingClientRect();
-          const pRect = gameEl.getBoundingClientRect();
-          const spark = document.createElement('div');
-          spark.className = 'limb-fx magic';
-          spark.style.left = (rect.left - pRect.left + rect.width*0.3) + 'px';
-          spark.style.top  = (rect.top  - pRect.top  + Math.random()*rect.height*0.6) + 'px';
-          spark.style.width  = '60px';
-          spark.style.height = '60px';
-          gameEl.appendChild(spark);
-          setTimeout(() => spark.remove(), 650);
-          registerHit(5, true, false, false, true);
-        }, i * 70);
-      }
-    }
-  },
-  default: {
-    name: 'موجة الطاقة',
-    damage: 25,
-    color: '#7ec8ff',
-    execute(){
-      spawnMagicBurst();
-      registerHit(25, true, false, false, true);
-    }
-  }
-};
-function getMagicForCharacter(){
-  // يمكن لاحقاً قراءة الشخصية الحالية من State
-  return CharacterMagic.nj;
-}
-
-function doMagic(){
-  if (isBusy()) return;
-  if (State.mode !== 'free') { registerMiss(); return; }
-  const magic = getMagicForCharacter();
-  setBusy(700);
-  AudioEngine.resume();
-  AudioEngine.sfxMagic();
-  spawnMagicBurst();
-  magic.execute();
-  playerEl.animate([
-    { transform:'translateX(-50%) scale(1) rotate(0)', filter:'brightness(1)', offset:0 },
-    { transform:'translateX(-50%) scale(1.1) rotate(-3deg)', filter:'brightness(2) drop-shadow(0 0 30px #b48cff)', offset:0.3 },
-    { transform:'translateX(-50%) scale(1.05) rotate(3deg)', filter:'brightness(2) drop-shadow(0 0 40px #b48cff)', offset:0.7 },
-    { transform:'translateX(-50%) scale(1) rotate(0)', filter:'brightness(1)', offset:1 }
-  ], { duration:700 });
-}
-
-/* ---------- الحركات الأساسية — استجابة فورية ---------- */
-function doPunch(){
-  if (isBusy() || State.blocking) return;
-  AudioEngine.resume();
-  if (State.mode === 'kick' || State.mode === 'block') { registerMiss(); return; }
-  setBusy(260);
-  clearCrouch();
-  AudioEngine.sfxPunch();
-  spawnLimbFX('punch');
-  playerEl.animate([
-    { transform:'translateX(-50%)', offset:0 },
-    { transform:'translateX(calc(-50% + 26px))', offset:0.35 },
-    { transform:'translateX(calc(-50% + 18px))', offset:0.7 },
-    { transform:'translateX(-50%)', offset:1 }
-  ], { duration:260, easing:'ease-out' });
-  registerHit(8, false);
-}
-
-function doKick(){
-  if (isBusy() || State.blocking) return;
-  AudioEngine.resume();
-  if (State.mode === 'punch' || State.mode === 'block') { registerMiss(); return; }
-  setBusy(380);
-  clearCrouch();
-  AudioEngine.sfxKick();
-  spawnLimbFX('kick');
-  shakeScreen();
-  playerEl.animate([
-    { transform:'translateX(-50%) rotate(0)', offset:0 },
-    { transform:'translateX(calc(-50% + 34px)) rotate(-12deg)', offset:0.4 },
-    { transform:'translateX(calc(-50% + 20px)) rotate(-6deg)', offset:0.75 },
-    { transform:'translateX(-50%) rotate(0)', offset:1 }
-  ], { duration:380, easing:'cubic-bezier(.3,.7,.4,1)' });
-  registerHit(16, true);
-}
-
-function doBlock(){
-  if (isBusy()) return;
-  AudioEngine.resume();
-  if (State.mode !== 'free' && State.mode !== 'block') { registerMiss(); return; }
-  State.blocking = true;
-  setBusy(450);
-  AudioEngine.sfxBlock();
-  spawnShieldRing();
-  playerEl.animate([
-    { filter:'brightness(1) drop-shadow(0 0 0 rgba(126,200,255,0))', offset:0 },
-    { filter:'brightness(1.8) drop-shadow(0 0 30px rgba(126,200,255,1))', offset:0.3 },
-    { filter:'brightness(1.8) drop-shadow(0 0 40px rgba(126,200,255,1))', offset:0.7 },
-    { filter:'brightness(1) drop-shadow(0 0 0 rgba(126,200,255,0))', offset:1 }
-  ], { duration:450 });
-  if (State.mode === 'block') registerHit(4, false, true);
-  setTimeout(() => State.blocking = false, 450);
-}
-
-function doJump(){
-  if (!State.onGround || State.crouching) return;
-  AudioEngine.resume();
-  State.onGround = false;
-  State.vy = CFG.JUMP_VELOCITY;
-  AudioEngine.sfxJump();
-  playerEl.style.transition = 'none';
-  if (!State.jumpLoopId) State.jumpLoopId = requestAnimationFrame(jumpPhysics);
-}
-
-let lastJumpTime = 0;
-function jumpPhysics(now){
-  if (!lastJumpTime) lastJumpTime = now;
-  const dt = Math.min((now - lastJumpTime) / 1000, 0.05);
-  lastJumpTime = now;
-  if (!State.onGround){
-    State.vy += CFG.GRAVITY * dt;
-    State.y += State.vy * dt;
-    if (State.y >= 0){
-      State.y = 0; State.vy = 0; State.onGround = true; lastJumpTime = 0;
-      AudioEngine.sfxLand();
-      playerEl.animate([
-        { transform:`translateX(-50%) translateY(0px) scaleY(1)`, offset:0 },
-        { transform:`translateX(-50%) translateY(0px) scaleY(0.85) scaleX(1.1)`, offset:0.4 },
-        { transform:`translateX(-50%) translateY(0px) scaleY(1) scaleX(1)`, offset:1 }
-      ], { duration:200 });
-      applyPlayerTransform();
-      State.jumpLoopId = null;
-      return;
-    }
-    applyPlayerTransform();
-    State.jumpLoopId = requestAnimationFrame(jumpPhysics);
-  } else {
-    lastJumpTime = 0; State.jumpLoopId = null;
-  }
-}
-function applyPlayerTransform(){
-  const crouchPart = State.crouching ? 'translateY(12%) scaleY(.85) scaleX(1.05)' : 'scaleY(1) scaleX(1)';
-  playerEl.style.transform = `translateX(-50%) translateY(${State.y}px) ${crouchPart}`;
-}
-
-function shakeScreen(){
-  gameEl.classList.remove('shake');
-  void gameEl.offsetWidth;
-  gameEl.classList.add('shake');
-  setTimeout(() => gameEl.classList.remove('shake'), 250);
-}
-
-/* ============================================================
-   6) تسجيل الضربات
-   ============================================================ */
-function registerHit(dmg, crit, isBlock, isAir, isMagic){
-  if (!State.training.active) return;
-  const t = State.training;
-  const now = performance.now();
-  if (now - t.lastHitAt < CFG.COMBO_WINDOW) t.combo++;
-  else t.combo = 1;
-  t.lastHitAt = now;
-  t.maxCombo = Math.max(t.maxCombo, t.combo);
-  t.hits++; t.succeeded++; t.attempted++;
-
-  State.hp.enemy = Math.max(0, State.hp.enemy - dmg);
-  hpEnemy.style.width = State.hp.enemy + '%';
-
-  dummyEl.classList.remove('hit');
-  void dummyEl.offsetWidth;
-  dummyEl.classList.add('hit');
-
-  AudioEngine.sfxHitDummy(crit || isAir);
-  if (crit) AudioEngine.sfxPain();
-  if (t.combo >= 3 && t.combo % 3 === 0) AudioEngine.sfxCombo(t.combo);
-
-  spawnDamageNumber(dmg, crit, isBlock, isMagic);
-  updateTrainingUI();
-}
-
-function registerMiss(){
-  if (!State.training.active) return;
-  State.training.attempted++;
-  State.training.combo = 0;
-  updateTrainingUI();
-}
-
-function spawnDamageNumber(dmg, crit, isBlock, isMagic){
-  const rect = dummyEl.getBoundingClientRect();
-  const pRect = gameEl.getBoundingClientRect();
-  const num = document.createElement('div');
-  num.className = 'dmg-num' + (crit ? ' crit' : '') + (isMagic ? ' magic' : '');
-  num.textContent = (isBlock ? '🛡 ' : '') + dmg;
-  num.style.left = (rect.left - pRect.left + rect.width/2 - 12) + 'px';
-  num.style.top  = (rect.top  - pRect.top  + 30) + 'px';
-  gameEl.appendChild(num);
-  setTimeout(() => num.remove(), 800);
-}
-
-/* ============================================================
-   7) الواجهة + التمرين
-   ============================================================ */
-function updateTrainingUI(){
-  const t = State.training;
-  document.getElementById('t-timer').textContent = Math.ceil(t.timeLeft);
-  document.getElementById('t-hits').textContent = t.hits;
-  document.getElementById('t-combo').textContent = t.combo;
-  const acc = t.attempted === 0 ? 100 : Math.round(t.succeeded / t.attempted * 100);
-  document.getElementById('t-accuracy').textContent = acc + '%';
-  const elapsed = Math.max(1, (performance.now() - t.startAt) / 1000);
-  document.getElementById('t-dps').textContent = Math.round(t.hits / elapsed * 10) / 10;
-}
-
-function startTraining(){
-  const t = State.training;
-  t.active = true;
-  t.timeLeft = CFG.TRAINING_DURATION;
-  t.hits = 0; t.combo = 0; t.maxCombo = 0;
-  t.attempted = 0; t.succeeded = 0;
-  t.lastHitAt = 0;
-  t.startAt = performance.now();
-  State.hp.enemy = 100;
-  hpEnemy.style.width = '100%';
-  updateTrainingUI();
-  AudioEngine.startMusic();
-  clearInterval(t.timerId);
-  t.timerId = setInterval(() => {
-    t.timeLeft -= 1;
-    if (t.timeLeft <= 0) endTraining();
-    updateTrainingUI();
-  }, 1000);
-}
-
-function endTraining(){
-  const t = State.training;
-  t.active = false;
-  clearInterval(t.timerId);
-  const acc = t.attempted === 0 ? 100 : Math.round(t.succeeded / t.attempted * 100);
-  const elapsed = CFG.TRAINING_DURATION;
-  const dps = Math.round(t.hits / elapsed * 10) / 10;
-  let rank = 'C';
-  const score = t.hits + t.maxCombo * 0.5 + acc * 0.3 + dps * 2;
-  if (score >= 120) rank = 'S';
-  else if (score >= 80) rank = 'A';
-  else if (score >= 50) rank = 'B';
-  document.getElementById('r-hits').textContent = t.hits;
-  document.getElementById('r-combo').textContent = t.maxCombo;
-  document.getElementById('r-accuracy').textContent = acc + '%';
-  document.getElementById('r-dps').textContent = dps;
-  document.getElementById('r-rank').textContent = rank;
-  document.getElementById('result-modal').classList.add('show');
-  AudioEngine.sfxEndTraining();
-}
-
-/* ============================================================
-   8) ربط الأزرار — استجابة فورية
-   ============================================================ */
-controls.addEventListener('pointerdown', (e) => {
-  const btn = e.target.closest('.btn');
-  if (!btn) return;
-  e.preventDefault();
-  AudioEngine.resume();
-  const act = btn.dataset.act;
-  if (act === 'punch')  doPunch();
-  if (act === 'kick')   doKick();
-  if (act === 'block')  doBlock();
-  if (act === 'crouch') applyCrouch();
-  if (act === 'magic')  doMagic();
-}, { passive: false });
-
-document.addEventListener('pointerup', () => { if (State.crouching) clearCrouch(); });
-
-/* D-Pad */
-dpadEl.addEventListener('pointerdown', (e) => {
-  const b = e.target.closest('.dpad-btn');
-  if (!b) return;
-  e.preventDefault();
-  const dir = b.dataset.dir;
-  if (dir === 'up') doJump();
-  if (dir === 'down') applyCrouch();
-  if (dir === 'left' || dir === 'right') {
-    // اتجاهات - لا نغيّر شيئاً من الحركة الحالية، فقط وميض
-    b.animate([{opacity:1},{opacity:.5},{opacity:1}], {duration:150});
-  }
-}, { passive: false });
-dpadEl.addEventListener('pointerup', () => clearCrouch());
-dpadEl.addEventListener('pointercancel', () => clearCrouch());
-
-/* الأوضاع */
-modeBar.addEventListener('click', (e) => {
-  const m = e.target.closest('.mode');
-  if (!m) return;
-  AudioEngine.resume();
-  AudioEngine.sfxClick();
-  modeBar.querySelectorAll('.mode').forEach(x => x.classList.remove('active'));
-  m.classList.add('active');
-  State.mode = m.dataset.mode;
-  startTraining();
-});
-
-document.getElementById('r-restart').addEventListener('click', () => {
-  AudioEngine.sfxClick();
-  document.getElementById('result-modal').classList.remove('show');
-  startTraining();
-});
-
-muteBtn.addEventListener('click', () => {
-  AudioEngine.resume();
-  const muted = AudioEngine.toggleMute();
-  muteBtn.textContent = muted ? '🔇' : '🔊';
-  AudioEngine.sfxClick();
-});
-
-settingsBtn.addEventListener('click', () => {
-  settingsPanel.classList.toggle('show');
-});
-
-/* إعدادات */
-document.getElementById('opt-size').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  document.querySelectorAll('#opt-size button').forEach(x => x.classList.remove('active'));
-  b.classList.add('active');
-  Settings.btnSize = b.dataset.size;
-  Settings.applySize();
-  Settings.save();
-});
-document.getElementById('opt-pos').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  document.querySelectorAll('#opt-pos button').forEach(x => x.classList.remove('active'));
-  b.classList.add('active');
-  Settings.btnPos = b.dataset.pos;
-  Settings.applyPos();
-  Settings.save();
-});
-document.getElementById('opt-dir').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  document.querySelectorAll('#opt-dir button').forEach(x => x.classList.remove('active'));
-  b.classList.add('active');
-  Settings.dirMode = b.dataset.dir;
-  Settings.applyDir();
-  Settings.save();
-});
-
-/* ============================================================
-   9) لوحة المفاتيح
-   ============================================================ */
-document.addEventListener('keydown', (e) => {
-  if (e.repeat) return;
-  AudioEngine.resume();
-  if (e.key === 'j' || e.key === 'J') doPunch();
-  if (e.key === 'k' || e.key === 'K') doKick();
-  if (e.key === 'l' || e.key === 'L') doBlock();
-  if (e.key === 's' || e.key === 'S') applyCrouch();
-  if (e.key === 'w' || e.key === 'W' || e.key === ' ') doJump();
-  if (e.key === 'f' || e.key === 'F') doMagic();
-  if (e.key === 'r' || e.key === 'R') startTraining();
-  if (e.key === 'm' || e.key === 'M') muteBtn.click();
-});
-document.addEventListener('keyup', (e) => {
-  if (e.key === 's' || e.key === 'S') clearCrouch();
-});
-
-/* ============================================================
-   10) تهيئة
-   ============================================================ */
-async function initGame(){
-  Settings.load();
-  Settings.applySize();
-  Settings.applyPos();
-  Settings.applyDir();
-  // تحديث أزرار الإعدادات لتطابق المحفوظ
-  document.querySelectorAll('#opt-size button').forEach(b => b.classList.toggle('active', b.dataset.size === Settings.btnSize));
-  document.querySelectorAll('#opt-pos button').forEach(b => b.classList.toggle('active', b.dataset.pos === Settings.btnPos));
-  document.querySelectorAll('#opt-dir button').forEach(b => b.classList.toggle('active', b.dataset.dir === Settings.dirMode));
-
-  AudioEngine.init();
-  await loadSpritesOptimized();
-  const nj = window.SPD && window.SPD.nj;
-  if (nj && nj.idle && nj.idle.src){
-    playerEl.src = nj.idle.src;
-  } else {
-    playerEl.style.background = 'linear-gradient(180deg,#7ec8ff,#a78bfa)';
-    playerEl.style.borderRadius = '20px 20px 8px 8px';
-  }
-  applyResponsiveSpriteSize(playerEl);
-  const unlockAudio = () => {
-    AudioEngine.resume();
-    document.removeEventListener('pointerdown', unlockAudio);
-    document.removeEventListener('keydown', unlockAudio);
+  // 1) حمّل sprites-data.js
+  setProgress(10, 'تحميل بيانات الشخصيات…');
+  const s1 = document.createElement('script');
+  s1.src = 'sprites-data.js';
+  s1.onload = function(){
+    setProgress(40, 'تحميل كود اللعبة…');
+    // 2) حمّل game.js
+    const s2 = document.createElement('script');
+    s2.src = 'game.js';
+    s2.onload = function(){
+      setProgress(70, 'تحضير الشخصيات…');
+      // 3) انتظر حتى تنتهي الصور من التحميل
+      waitForSprites();
+    };
+    s2.onerror = function(){
+      status.textContent = '❌ فشل تحميل game.js';
+      status.style.color = '#ff6b6b';
+    };
+    document.body.appendChild(s2);
   };
-  document.addEventListener('pointerdown', unlockAudio);
-  document.addEventListener('keydown', unlockAudio);
-  startTraining();
-}
-initGame();
+  s1.onerror = function(){
+    status.textContent = '❌ فشل تحميل sprites-data.js — تأكد من وجود الملف بنفس المجلد';
+    status.style.color = '#ff6b6b';
+  };
+  document.body.appendChild(s1);
+
+  function waitForSprites(){
+    let tries = 0;
+    const check = setInterval(function(){
+      tries++;
+      // SPREADY متغير في game.js يصبح true عند انتهاء تحميل الصور
+      if(typeof SPREADY !== 'undefined' && SPREADY){
+        clearInterval(check);
+        setProgress(100, 'جاهز!');
+        setTimeout(function(){
+          loader.classList.add('hide');
+          setTimeout(function(){ loader.remove(); }, 700);
+          // إظهار رسالة الضغط لتفعيل الصوت
+          tapHint.classList.remove('hide');
+          tapHint.addEventListener('click', function(){
+            tapHint.classList.add('hide');
+            // محاولة تفعيل الصوت (ensureAudio موجودة في game.js)
+            if(typeof ensureAudio === 'function'){
+              try { ensureAudio(); } catch(e){}
+            }
+          }, {once:true});
+        }, 400);
+      } else if(tries > 300){ // 30 ثانية مهلة
+        clearInterval(check);
+        setProgress(100, 'جاهز (مع تحذير)');
+        status.textContent = '⚠️ قد تكون بعض الصور ناقصة، لكن اللعبة ستعمل';
+        setTimeout(function(){
+          loader.classList.add('hide');
+          setTimeout(function(){ loader.remove(); }, 700);
+          tapHint.classList.remove('hide');
+          tapHint.addEventListener('click', function(){
+            tapHint.classList.add('hide');
+            if(typeof ensureAudio === 'function'){ try{ ensureAudio(); }catch(e){} }
+          }, {once:true});
+        }, 800);
+      } else {
+        // تقدّم تدريجي بصري
+        const p = Math.min(99, 70 + tries * 0.5);
+        setProgress(p);
+      }
+    }, 100);
+  }
+})();
 </script>
+
 </body>
 </html>
