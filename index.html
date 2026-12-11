@@ -189,3 +189,30 @@
 
 </body>
 </html>
+<script>
+// 1. إصلاح ارتداد مقاتل الهواء (منع NaN) وتنعيم الدوران الهوائي
+(function(){
+  const origHurt = window.hurt;
+  if(typeof origHurt === 'function'){
+    window.hurt = function(o, d, m, dir){
+      origHurt.apply(this, arguments);
+      if(isNaN(o.vx)) o.vx = dir * m.kb * (m.c ? 0.4 : 1) * 1.15;
+    };
+  }
+
+  // 2. حل تضارب زر Q (إلغاء تغيير الدقة عند الضغط على Q واستبداله بـ P)
+  window.addEventListener('keydown', function(e){
+    if(e.code === 'KeyQ') e.stopImmediatePropagation();
+    if(e.code === 'KeyP' && typeof cycRes === 'function') cycRes();
+  }, true);
+
+  // 3. منع تداخل الصوت في الخلفية عند الإيقاف المؤقت أو الخروج من التبويب
+  const origAmb = window.ambTick;
+  if(typeof origAmb === 'function'){
+    window.ambTick = function(){
+      if(typeof paused !== 'undefined' && paused || document.hidden) return;
+      origAmb.apply(this, arguments);
+    };
+  }
+})();
+</script>
