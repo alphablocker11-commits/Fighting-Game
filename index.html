@@ -216,3 +216,63 @@
   }
 })();
 </script>
+<script>
+(function(){
+  const sheets = { ninja: null, fighter: null };
+
+  function loadAndClean(url, key) {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const id = ctx.getImageData(0, 0, c.width, c.height);
+      const d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i] > 235 && d[i+1] > 235 && d[i+2] > 235) d[i+3] = 0;
+      }
+      ctx.putImageData(id, 0, 0);
+      sheets[key] = c;
+    };
+    img.src = url;
+  }
+
+  loadAndClean('sheet1.png', 'ninja');
+  loadAndClean('sheet2.png', 'fighter');
+
+  const origDraw = window.sprDraw;
+  if (typeof origDraw === 'function') {
+    window.sprDraw = function(x, f) {
+      const key = (f.el % 2 === 0) ? 'ninja' : 'fighter';
+      const sh = sheets[key];
+      if (!sh) return origDraw.apply(this, arguments);
+
+      // الصفوف: 0=وقوف، 1=انحناء، 2=صد، 3=لكمة، 4=ركلة عالية، 5=ركلة منخفضة
+      let row = 0;
+      let col = Math.floor((Date.now() / 120) % 5);
+
+      if (f.bl) {
+        row = 2; col = 2;
+      } else if (f.cr && !f.atk) {
+        row = 1; col = 2;
+      } else if (f.atk) {
+        if (f.cr) row = 5;
+        else if (f.atkType === 'kick' || (f.m && f.m.kb > 8)) row = 4;
+        else row = 3;
+        col = Math.min(4, Math.floor((f.atkT / (f.atkMax || 15)) * 5));
+      }
+
+      const fw = sh.width / 5;
+      const fh = sh.height / 6;
+      const scale = 380 / fh;
+
+      x.save();
+      x.translate(f.x, f.y);
+      if (f.dir < 0) x.scale(-1, 1);
+      x.drawImage(sh, col * fw, row * fh, fw, fh, -(fw * scale) / 2, -(fh * scale), fw * scale, fh * scale);
+      x.restore();
+    };
+  }
+})();
+</script>
