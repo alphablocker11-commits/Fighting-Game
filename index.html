@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>لعبة القتال — طور التدريب</title>
 <style>
-  :root{ --accent:#7ec8ff; --accent2:#a78bfa; }
+  :root{ --accent:#7ec8ff; --accent2:#a78bfa; --btn-size:64px; }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;overflow:hidden;background:#0a0c14;font-family:system-ui,-apple-system,sans-serif;color:#e6edf7}
+  html,body{height:100%;overflow:hidden;background:#0a0c14;font-family:system-ui,-apple-system,sans-serif;color:#e6edf7;touch-action:none;-webkit-user-select:none;user-select:none}
 
   #game{
     position:relative;width:100vw;height:100vh;
@@ -30,7 +30,6 @@
     border-top:1px solid rgba(126,200,255,.15);
   }
 
-  /* ---------- اللاعب ---------- */
   #player{
     position:absolute;bottom:26%;left:35%;
     transform:translateX(-50%);
@@ -42,17 +41,18 @@
   }
   #player.sprite{width:375px;height:auto}
 
-  /* طبقة تأثير اليد/الرجل */
   .limb-fx{
-    position:absolute;pointer-events:none;z-index:4;
-    border-radius:50%;
+    position:absolute;pointer-events:none;z-index:4;border-radius:50%;
     background:radial-gradient(circle, rgba(255,220,120,.9), rgba(255,150,80,0) 70%);
-    transform:scale(0);
-    animation:limbStrike 320ms ease-out forwards;
+    transform:scale(0);animation:limbStrike 320ms ease-out forwards;
   }
   .limb-fx.kick{
     background:radial-gradient(circle, rgba(255,120,120,.9), rgba(255,80,120,0) 70%);
     animation-duration:480ms;
+  }
+  .limb-fx.magic{
+    background:radial-gradient(circle, rgba(180,140,255,.95), rgba(120,80,255,0) 70%);
+    animation-duration:600ms;
   }
   @keyframes limbStrike{
     0%{transform:scale(0);opacity:1}
@@ -60,14 +60,11 @@
     100%{transform:scale(.2);opacity:0}
   }
 
-  /* حلقة الصد */
   .shield-ring{
     position:absolute;pointer-events:none;z-index:4;
-    border:4px solid rgba(126,200,255,.9);
-    border-radius:50%;
+    border:4px solid rgba(126,200,255,.9);border-radius:50%;
     box-shadow:0 0 30px rgba(126,200,255,.8), inset 0 0 20px rgba(126,200,255,.6);
-    transform:scale(.3);
-    animation:shieldExpand 500ms ease-out forwards;
+    transform:scale(.3);animation:shieldExpand 500ms ease-out forwards;
   }
   @keyframes shieldExpand{
     0%{transform:scale(.3);opacity:1}
@@ -76,18 +73,26 @@
     100%{transform:scale(1.15);opacity:0}
   }
 
-  /* ---------- الدمية ---------- */
+  .magic-burst{
+    position:absolute;pointer-events:none;z-index:5;border-radius:50%;
+    background:radial-gradient(circle, rgba(180,140,255,.9), rgba(80,40,200,0) 70%);
+    transform:scale(0);animation:magicBurst 700ms ease-out forwards;
+  }
+  @keyframes magicBurst{
+    0%{transform:scale(0) rotate(0);opacity:1}
+    50%{transform:scale(2.2) rotate(180deg);opacity:.9}
+    100%{transform:scale(3) rotate(360deg);opacity:0}
+  }
+
   #dummy{
     position:absolute;bottom:26%;left:65%;
-    transform:translateX(-50%);
-    transform-origin:bottom center;
+    transform:translateX(-50%);transform-origin:bottom center;
     width:180px;height:260px;
     background:linear-gradient(180deg,#3a4566,#232a44);
     border:2px solid rgba(126,200,255,.35);
     border-radius:40px 40px 12px 12px;
     box-shadow:0 8px 24px rgba(0,0,0,.6), inset 0 -8px 20px rgba(0,0,0,.4);
-    z-index:2;
-    transition:transform 80ms;
+    z-index:2;transition:transform 80ms;
   }
   #dummy::before{
     content:"";position:absolute;top:18px;left:50%;transform:translateX(-50%);
@@ -106,13 +111,13 @@
     100%{transform:translateX(-50%) rotate(0)}
   }
 
-  /* أرقام الضرر */
   .dmg-num{
-    position:absolute;font-weight:800;font-size:22px;
-    color:#ffd166;text-shadow:0 2px 8px rgba(0,0,0,.8);
-    pointer-events:none;animation:dmgFloat 800ms ease-out forwards;z-index:10;
+    position:absolute;font-weight:800;font-size:22px;color:#ffd166;
+    text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none;
+    animation:dmgFloat 800ms ease-out forwards;z-index:10;
   }
   .dmg-num.crit{color:#ff6b6b;font-size:28px}
+  .dmg-num.magic{color:#b48cff;font-size:30px}
   @keyframes dmgFloat{
     0%{opacity:0;transform:translateY(0) scale(.6)}
     20%{opacity:1;transform:translateY(-10px) scale(1.15)}
@@ -146,30 +151,94 @@
   .mode{
     padding:6px 14px;border-radius:20px;font-size:12px;
     background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
-    color:#e6edf7;cursor:pointer;user-select:none;transition:all .15s;
+    color:#e6edf7;cursor:pointer;transition:all .15s;
   }
   .mode.active{background:rgba(126,200,255,.25);border-color:#7ec8ff;color:#fff}
   .mode:hover{background:rgba(126,200,255,.15)}
 
+  /* ---------- أزرار التحكم ---------- */
   #controls{
     position:absolute;bottom:18px;left:0;right:0;
     display:flex;justify-content:center;gap:10px;z-index:6;
+    transition:left .2s, right .2s;
   }
+  #controls.pos-center{justify-content:center}
+  #controls.pos-right{justify-content:flex-end;padding-right:20px}
+  #controls.pos-left{justify-content:flex-start;padding-left:20px}
+
   .btn{
-    width:64px;height:64px;border-radius:50%;
+    width:var(--btn-size);height:var(--btn-size);border-radius:50%;
     background:rgba(126,200,255,.12);border:1px solid rgba(126,200,255,.35);
-    color:#e6edf7;font-size:22px;font-weight:600;
+    color:#e6edf7;font-size:calc(var(--btn-size) * 0.34);
     display:flex;align-items:center;justify-content:center;
-    user-select:none;-webkit-tap-highlight-color:transparent;
-    backdrop-filter:blur(6px);cursor:pointer;
-    transition:transform 80ms,background 80ms;
+    -webkit-tap-highlight-color:transparent;backdrop-filter:blur(6px);
+    cursor:pointer;transition:transform 60ms,background 60ms;
+    touch-action:none;
   }
   .btn:active{transform:scale(.92);background:rgba(126,200,255,.3)}
   .btn.punch{background:rgba(255,120,120,.15);border-color:rgba(255,120,120,.4)}
   .btn.kick{background:rgba(255,200,80,.15);border-color:rgba(255,200,80,.4)}
   .btn.block{background:rgba(120,200,255,.18);border-color:rgba(120,200,255,.5)}
   .btn.crouch{background:rgba(160,255,160,.12);border-color:rgba(160,255,160,.35)}
-  .btn.jump{background:rgba(200,160,255,.18);border-color:rgba(200,160,255,.5)}
+  .btn.magic{background:rgba(180,140,255,.2);border-color:rgba(180,140,255,.6);box-shadow:0 0 18px rgba(180,140,255,.4)}
+
+  /* ---------- D-Pad ---------- */
+  #dpad{
+    position:absolute;bottom:18px;left:20px;z-index:7;
+    display:none;grid-template-columns:repeat(3,var(--btn-size));
+    grid-template-rows:repeat(3,var(--btn-size));gap:4px;
+  }
+  #dpad.show{display:grid}
+  #dpad .dpad-btn{
+    background:rgba(126,200,255,.12);border:1px solid rgba(126,200,255,.35);
+    border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--btn-size)*0.4);color:#e6edf7;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;backdrop-filter:blur(6px);
+    touch-action:none;
+  }
+  #dpad .dpad-btn:active{background:rgba(126,200,255,.35)}
+  #dpad .dpad-up{grid-column:2;grid-row:1}
+  #dpad .dpad-left{grid-column:1;grid-row:2}
+  #dpad .dpad-right{grid-column:3;grid-row:2}
+  #dpad .dpad-down{grid-column:2;grid-row:3}
+  #dpad .dpad-center{grid-column:2;grid-row:2;background:transparent;border:none}
+
+  /* ---------- إعدادات ---------- */
+  #settings-btn{
+    position:absolute;top:16px;right:70px;z-index:7;
+    width:42px;height:42px;border-radius:50%;
+    background:rgba(126,200,255,.15);border:1px solid rgba(126,200,255,.4);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;font-size:18px;transition:background .15s;
+  }
+  #settings-btn:hover{background:rgba(126,200,255,.3)}
+
+  #settings-panel{
+    position:absolute;top:70px;right:16px;z-index:8;
+    background:rgba(15,20,35,.95);border:1px solid rgba(126,200,255,.3);
+    border-radius:14px;padding:16px;backdrop-filter:blur(10px);
+    min-width:260px;display:none;
+  }
+  #settings-panel.show{display:block}
+  #settings-panel h3{font-size:14px;margin-bottom:12px;color:#7ec8ff}
+  .setting-row{margin-bottom:12px}
+  .setting-row label{display:block;font-size:12px;opacity:.8;margin-bottom:6px}
+  .setting-options{display:flex;gap:6px;flex-wrap:wrap}
+  .setting-options button{
+    padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.06);color:#e6edf7;font-size:12px;cursor:pointer;
+    transition:all .15s;
+  }
+  .setting-options button.active{background:rgba(126,200,255,.3);border-color:#7ec8ff;color:#fff}
+
+  #mute-btn{
+    position:absolute;top:16px;right:16px;z-index:7;
+    width:42px;height:42px;border-radius:50%;
+    background:rgba(126,200,255,.15);border:1px solid rgba(126,200,255,.4);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;font-size:18px;transition:background .15s;
+  }
+  #mute-btn:hover{background:rgba(126,200,255,.3)}
 
   #game-loader{
     position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
@@ -200,16 +269,6 @@
     background:linear-gradient(90deg,#7ec8ff,#a78bfa);color:#0a0c14;
     font-weight:800;font-size:14px;cursor:pointer;
   }
-
-  #mute-btn{
-    position:absolute;top:16px;right:16px;z-index:7;
-    width:42px;height:42px;border-radius:50%;
-    background:rgba(126,200,255,.15);border:1px solid rgba(126,200,255,.4);
-    display:flex;align-items:center;justify-content:center;
-    cursor:pointer;font-size:18px;user-select:none;
-    transition:background .15s;
-  }
-  #mute-btn:hover{background:rgba(126,200,255,.3)}
 </style>
 </head>
 <body>
@@ -245,15 +304,52 @@
     <div class="mode" data-mode="block">صد</div>
   </div>
 
-  <div id="controls">
+  <div id="controls" class="pos-center">
     <div class="btn punch" data-act="punch">👊</div>
     <div class="btn kick"  data-act="kick">🦵</div>
     <div class="btn block" data-act="block">🛡️</div>
     <div class="btn crouch" data-act="crouch">⬇️</div>
-    <div class="btn jump"  data-act="jump">⬆️</div>
+    <div class="btn magic" data-act="magic">✨</div>
   </div>
 
+  <div id="dpad">
+    <div class="dpad-btn dpad-up" data-dir="up">▲</div>
+    <div class="dpad-btn dpad-left" data-dir="left">◀</div>
+    <div class="dpad-btn dpad-center"></div>
+    <div class="dpad-btn dpad-right" data-dir="right">▶</div>
+    <div class="dpad-btn dpad-down" data-dir="down">▼</div>
+  </div>
+
+  <div id="settings-btn">⚙️</div>
   <div id="mute-btn">🔊</div>
+
+  <div id="settings-panel">
+    <h3>إعدادات التحكم</h3>
+    <div class="setting-row">
+      <label>حجم الأزرار</label>
+      <div class="setting-options" id="opt-size">
+        <button data-size="sm">صغير</button>
+        <button data-size="md" class="active">متوسط</button>
+        <button data-size="lg">كبير</button>
+        <button data-size="xl">ضخم</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label>موقع الأزرار</label>
+      <div class="setting-options" id="opt-pos">
+        <button data-pos="center" class="active">أسفل وسط</button>
+        <button data-pos="right">أسفل يمين</button>
+        <button data-pos="left">أسفل يسار</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label>الاتجاهات</label>
+      <div class="setting-options" id="opt-dir">
+        <button data-dir="normal" class="active">أزرار عادية</button>
+        <button data-dir="dpad">D-Pad</button>
+      </div>
+    </div>
+  </div>
 
   <div id="result-modal">
     <div class="result-card">
@@ -272,7 +368,7 @@
 
 <script>
 /* ============================================================
-   1) محرك الصوت
+   1) محرك الصوت (مختصر كما كان)
    ============================================================ */
 const AudioEngine = {
   ctx:null, master:null, musicGain:null, sfxGain:null, muted:false,
@@ -281,14 +377,11 @@ const AudioEngine = {
     if (this.ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = 0.9;
+    this.master = this.ctx.createGain(); this.master.gain.value = 0.9;
     this.master.connect(this.ctx.destination);
-    this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.value = 0.18;
+    this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0.18;
     this.musicGain.connect(this.master);
-    this.sfxGain = this.ctx.createGain();
-    this.sfxGain.gain.value = 0.7;
+    this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 0.7;
     this.sfxGain.connect(this.master);
   },
   resume(){ if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
@@ -303,8 +396,7 @@ const AudioEngine = {
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
+    osc.type = type; osc.frequency.setValueAtTime(freq, t);
     if (detune) osc.detune.value = detune;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.01);
@@ -350,6 +442,22 @@ const AudioEngine = {
   sfxClick(){ this.playTone(1200, 0.05, 'square', 0.08); },
   sfxJump(){ this.playTone(300, 0.15, 'sine', 0.3); this.playTone(450, 0.12, 'triangle', 0.2); },
   sfxLand(){ this.playNoise(0.1, 0.4, 700); this.playTone(90, 0.12, 'sine', 0.3); },
+  sfxMagic(){
+    // صوت سحر: سلاسل تصاعدية + رنين
+    const notes = [523, 659, 784, 1046, 1318];
+    notes.forEach((f, i) => {
+      const t = this.ctx.currentTime + i * 0.06;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.25, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+      osc.connect(g).connect(this.sfxGain);
+      osc.start(t); osc.stop(t + 0.45);
+    });
+    this.playNoise(0.5, 0.3, 2500);
+  },
   sfxEndTraining(){
     const notes = [523, 659, 784, 1046];
     notes.forEach((f, i) => setTimeout(() => this.playTone(f, 0.3, 'triangle', 0.25), i * 140));
@@ -391,8 +499,7 @@ const AudioEngine = {
       const time = t + i * (barLen / 4);
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq / 2, time);
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq / 2, time);
       g.gain.setValueAtTime(0.001, time);
       g.gain.linearRampToValueAtTime(0.35, time + 0.05);
       g.gain.exponentialRampToValueAtTime(0.001, time + barLen / 4 - 0.05);
@@ -408,8 +515,7 @@ const AudioEngine = {
         const time = t + i * 0.25;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(f, time);
+        osc.type = 'square'; osc.frequency.setValueAtTime(f, time);
         g.gain.setValueAtTime(0.001, time);
         g.gain.linearRampToValueAtTime(0.08, time + 0.02);
         g.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
@@ -436,14 +542,46 @@ const CFG = {
   CACHE_KEY: 'sprites_cache_v1',
   TRAINING_DURATION: 60,
   COMBO_WINDOW: 900,
-  // فيزياء القفز
-  GRAVITY: 2200,          // px/s²
-  JUMP_VELOCITY: -900,    // px/s
-  GROUND_Y: 26,           // % من الأسفل
+  GRAVITY: 2200,
+  JUMP_VELOCITY: -900,
+};
+
+/* الإعدادات المحفوظة */
+const Settings = {
+  btnSize: 'md',
+  btnPos: 'center',
+  dirMode: 'normal',
+  load(){
+    try {
+      const s = JSON.parse(localStorage.getItem('gameSettings') || '{}');
+      if (s.btnSize) this.btnSize = s.btnSize;
+      if (s.btnPos) this.btnPos = s.btnPos;
+      if (s.dirMode) this.dirMode = s.dirMode;
+    } catch(e){}
+  },
+  save(){
+    localStorage.setItem('gameSettings', JSON.stringify({
+      btnSize: this.btnSize, btnPos: this.btnPos, dirMode: this.dirMode
+    }));
+  },
+  applySize(){
+    const map = { sm: '48px', md: '64px', lg: '80px', xl: '100px' };
+    document.documentElement.style.setProperty('--btn-size', map[this.btnSize] || '64px');
+  },
+  applyPos(){
+    const c = document.getElementById('controls');
+    c.classList.remove('pos-center','pos-right','pos-left');
+    c.classList.add('pos-' + this.btnPos);
+  },
+  applyDir(){
+    const dpad = document.getElementById('dpad');
+    if (this.dirMode === 'dpad') dpad.classList.add('show');
+    else dpad.classList.remove('show');
+  }
 };
 
 /* ============================================================
-   3) الحجم المتجاوب
+   3) الحجم المتجاوب + كاش + تحميل
    ============================================================ */
 function getSpriteScale(){
   const h = window.innerHeight * (window.devicePixelRatio || 1);
@@ -458,9 +596,6 @@ function applyResponsiveSpriteSize(el){
 }
 window.addEventListener('resize', () => applyResponsiveSpriteSize(playerEl));
 
-/* ============================================================
-   4) كاش IndexedDB
-   ============================================================ */
 const SpriteCache = {
   _db:null,
   async open(){
@@ -492,9 +627,6 @@ const SpriteCache = {
   }
 };
 
-/* ============================================================
-   5) شاشة التحميل
-   ============================================================ */
 function showLoadingUI(){
   if (document.getElementById('game-loader')) return;
   const el = document.createElement('div');
@@ -508,9 +640,6 @@ function showLoadingUI(){
 }
 function hideLoadingUI(){ const el = document.getElementById('game-loader'); if (el) el.remove(); }
 
-/* ============================================================
-   6) تحميل الشخصيات
-   ============================================================ */
 async function loadSpritesOptimized(){
   showLoadingUI();
   const bar = document.querySelector('#game-loader .loader-bar span');
@@ -532,7 +661,7 @@ async function loadSpritesOptimized(){
 }
 
 /* ============================================================
-   7) العناصر
+   4) العناصر والحالة
    ============================================================ */
 const playerEl  = document.getElementById('player');
 const dummyEl   = document.getElementById('dummy');
@@ -542,20 +671,14 @@ const hpEnemy   = document.getElementById('hp-enemy');
 const controls  = document.getElementById('controls');
 const modeBar   = document.getElementById('mode-bar');
 const muteBtn   = document.getElementById('mute-btn');
+const settingsBtn = document.getElementById('settings-btn');
+const settingsPanel = document.getElementById('settings-panel');
+const dpadEl = document.getElementById('dpad');
 
-/* ============================================================
-   8) الحالة + الفيزياء
-   ============================================================ */
 const State = {
-  crouching:false,
-  blocking:false,
-  busy:false,
-  actionUntil:0,           // منع تداخل الحركات
+  crouching:false, blocking:false, busy:false,
   mode:'free',
-  y:0,                     // ارتفاع القفز بالبكسل
-  vy:0,                    // سرعة رأسية
-  onGround:true,
-  jumpLoopId:null,
+  y:0, vy:0, onGround:true, jumpLoopId:null,
   training:{
     active:false, timeLeft:CFG.TRAINING_DURATION, hits:0, combo:0,
     maxCombo:0, attempted:0, succeeded:0, lastHitAt:0, startAt:0, timerId:null,
@@ -564,10 +687,10 @@ const State = {
 };
 
 /* ============================================================
-   9) الحركات — مدد أطول وواضحة
+   5) الحركات — استجابة فورية (بدون setBusy طويل)
    ============================================================ */
-function isBusy(){ return performance.now() < State.actionUntil; }
-function setBusy(ms){ State.actionUntil = performance.now() + ms; }
+function isBusy(){ return State.busy; }
+function setBusy(ms){ State.busy = true; setTimeout(() => State.busy = false, ms); }
 
 function applyCrouch(){
   if (State.crouching || !State.onGround) return;
@@ -583,21 +706,20 @@ function clearCrouch(){
   playerEl.style.transform = 'translateX(-50%) scaleX(1)';
 }
 
-/* طبقة تأثير اليد/الرجل */
 function spawnLimbFX(kind){
   const rect = playerEl.getBoundingClientRect();
   const pRect = gameEl.getBoundingClientRect();
   const fx = document.createElement('div');
-  fx.className = 'limb-fx' + (kind === 'kick' ? ' kick' : '');
-  const size = kind === 'kick' ? 110 : 80;
-  const offsetX = kind === 'kick' ? rect.width * 0.35 : rect.width * 0.42;
-  const offsetY = kind === 'kick' ? rect.height * 0.55 : rect.height * 0.35;
+  fx.className = 'limb-fx' + (kind === 'kick' ? ' kick' : kind === 'magic' ? ' magic' : '');
+  const size = kind === 'kick' ? 110 : kind === 'magic' ? 140 : 80;
+  const offsetX = kind === 'kick' ? rect.width * 0.35 : kind === 'magic' ? rect.width * 0.5 : rect.width * 0.42;
+  const offsetY = kind === 'kick' ? rect.height * 0.55 : kind === 'magic' ? rect.height * 0.4 : rect.height * 0.35;
   fx.style.left = (rect.left - pRect.left + offsetX) + 'px';
   fx.style.top  = (rect.top  - pRect.top  + offsetY) + 'px';
   fx.style.width  = size + 'px';
   fx.style.height = size + 'px';
   gameEl.appendChild(fx);
-  setTimeout(() => fx.remove(), kind === 'kick' ? 500 : 350);
+  setTimeout(() => fx.remove(), kind === 'kick' ? 500 : kind === 'magic' ? 650 : 350);
 }
 
 function spawnShieldRing(){
@@ -614,88 +736,121 @@ function spawnShieldRing(){
   setTimeout(() => ring.remove(), 520);
 }
 
-/* ---------- لكمة: 320ms واضحة ---------- */
+function spawnMagicBurst(){
+  const rect = playerEl.getBoundingClientRect();
+  const pRect = gameEl.getBoundingClientRect();
+  const burst = document.createElement('div');
+  burst.className = 'magic-burst';
+  const size = Math.max(rect.width, rect.height) * 1.2;
+  burst.style.left = (rect.left - pRect.left + rect.width/2 - size/2) + 'px';
+  burst.style.top  = (rect.top  - pRect.top  + rect.height/2 - size/2) + 'px';
+  burst.style.width  = size + 'px';
+  burst.style.height = size + 'px';
+  gameEl.appendChild(burst);
+  setTimeout(() => burst.remove(), 750);
+}
+
+/* ---------- سحر الشخصية ---------- */
+const CharacterMagic = {
+  nj: {
+    name: 'عاصفة الشرارات',
+    damage: 30,
+    color: '#b48cff',
+    execute(){ this._storm(); },
+    _storm(){
+      // 6 شرارات متتالية
+      for (let i = 0; i < 6; i++){
+        setTimeout(() => {
+          if (!State.training.active) return;
+          const rect = dummyEl.getBoundingClientRect();
+          const pRect = gameEl.getBoundingClientRect();
+          const spark = document.createElement('div');
+          spark.className = 'limb-fx magic';
+          spark.style.left = (rect.left - pRect.left + rect.width*0.3) + 'px';
+          spark.style.top  = (rect.top  - pRect.top  + Math.random()*rect.height*0.6) + 'px';
+          spark.style.width  = '60px';
+          spark.style.height = '60px';
+          gameEl.appendChild(spark);
+          setTimeout(() => spark.remove(), 650);
+          registerHit(5, true, false, false, true);
+        }, i * 70);
+      }
+    }
+  },
+  default: {
+    name: 'موجة الطاقة',
+    damage: 25,
+    color: '#7ec8ff',
+    execute(){
+      spawnMagicBurst();
+      registerHit(25, true, false, false, true);
+    }
+  }
+};
+function getMagicForCharacter(){
+  // يمكن لاحقاً قراءة الشخصية الحالية من State
+  return CharacterMagic.nj;
+}
+
+function doMagic(){
+  if (isBusy()) return;
+  if (State.mode !== 'free') { registerMiss(); return; }
+  const magic = getMagicForCharacter();
+  setBusy(700);
+  AudioEngine.resume();
+  AudioEngine.sfxMagic();
+  spawnMagicBurst();
+  magic.execute();
+  playerEl.animate([
+    { transform:'translateX(-50%) scale(1) rotate(0)', filter:'brightness(1)', offset:0 },
+    { transform:'translateX(-50%) scale(1.1) rotate(-3deg)', filter:'brightness(2) drop-shadow(0 0 30px #b48cff)', offset:0.3 },
+    { transform:'translateX(-50%) scale(1.05) rotate(3deg)', filter:'brightness(2) drop-shadow(0 0 40px #b48cff)', offset:0.7 },
+    { transform:'translateX(-50%) scale(1) rotate(0)', filter:'brightness(1)', offset:1 }
+  ], { duration:700 });
+}
+
+/* ---------- الحركات الأساسية — استجابة فورية ---------- */
 function doPunch(){
   if (isBusy() || State.blocking) return;
-  AudioEngine.sfxClick();
+  AudioEngine.resume();
   if (State.mode === 'kick' || State.mode === 'block') { registerMiss(); return; }
-
-  if (!State.onGround){
-    // هجوم جوي
-    playerEl.animate(
-      [{ transform:'translateX(-50%) rotate(0)' },
-       { transform:'translateX(calc(-50% + 30px)) rotate(15deg)' },
-       { transform:'translateX(-50%) rotate(0)' }],
-      { duration:340, easing:'ease-out' }
-    );
-    spawnLimbFX('punch');
-    AudioEngine.sfxPunch();
-    registerHit(12, false, false, true);
-    setBusy(340);
-    return;
-  }
-
-  setBusy(340);
+  setBusy(260);
   clearCrouch();
   AudioEngine.sfxPunch();
   spawnLimbFX('punch');
-  // 3 مراحل: wind-up → impact → recover
   playerEl.animate([
-    { transform:'translateX(-50%) scaleX(1)', offset:0 },
-    { transform:'translateX(calc(-50% - 6px)) scaleX(0.96)', offset:0.25 }, // wind-up
-    { transform:'translateX(calc(-50% + 26px)) scaleX(1.04)', offset:0.55 }, // impact
-    { transform:'translateX(calc(-50% + 18px)) scaleX(1.02)', offset:0.75 },
-    { transform:'translateX(-50%) scaleX(1)', offset:1 } // recover
-  ], { duration:320, easing:'ease-out' });
-
+    { transform:'translateX(-50%)', offset:0 },
+    { transform:'translateX(calc(-50% + 26px))', offset:0.35 },
+    { transform:'translateX(calc(-50% + 18px))', offset:0.7 },
+    { transform:'translateX(-50%)', offset:1 }
+  ], { duration:260, easing:'ease-out' });
   registerHit(8, false);
 }
 
-/* ---------- ركلة: 480ms واضحة ---------- */
 function doKick(){
   if (isBusy() || State.blocking) return;
-  AudioEngine.sfxClick();
+  AudioEngine.resume();
   if (State.mode === 'punch' || State.mode === 'block') { registerMiss(); return; }
-
-  if (!State.onGround){
-    playerEl.animate(
-      [{ transform:'translateX(-50%) rotate(0)' },
-       { transform:'translateX(calc(-50% + 40px)) rotate(25deg)' },
-       { transform:'translateX(-50%) rotate(0)' }],
-      { duration:480, easing:'cubic-bezier(.3,.7,.4,1)' }
-    );
-    spawnLimbFX('kick');
-    AudioEngine.sfxKick();
-    shakeScreen();
-    registerHit(22, true, false, true);
-    setBusy(500);
-    return;
-  }
-
-  setBusy(500);
+  setBusy(380);
   clearCrouch();
   AudioEngine.sfxKick();
   spawnLimbFX('kick');
   shakeScreen();
-  // 3 مراحل واضحة
   playerEl.animate([
     { transform:'translateX(-50%) rotate(0)', offset:0 },
-    { transform:'translateX(calc(-50% - 8px)) rotate(4deg)', offset:0.2 },  // wind-up
-    { transform:'translateX(calc(-50% + 34px)) rotate(-12deg)', offset:0.6 }, // impact
-    { transform:'translateX(calc(-50% + 20px)) rotate(-6deg)', offset:0.8 },
-    { transform:'translateX(-50%) rotate(0)', offset:1 } // recover
-  ], { duration:480, easing:'cubic-bezier(.3,.7,.4,1)' });
-
+    { transform:'translateX(calc(-50% + 34px)) rotate(-12deg)', offset:0.4 },
+    { transform:'translateX(calc(-50% + 20px)) rotate(-6deg)', offset:0.75 },
+    { transform:'translateX(-50%) rotate(0)', offset:1 }
+  ], { duration:380, easing:'cubic-bezier(.3,.7,.4,1)' });
   registerHit(16, true);
 }
 
-/* ---------- صد: 500ms واضح ---------- */
 function doBlock(){
   if (isBusy()) return;
+  AudioEngine.resume();
   if (State.mode !== 'free' && State.mode !== 'block') { registerMiss(); return; }
-  AudioEngine.sfxClick();
   State.blocking = true;
-  setBusy(520);
+  setBusy(450);
   AudioEngine.sfxBlock();
   spawnShieldRing();
   playerEl.animate([
@@ -703,14 +858,14 @@ function doBlock(){
     { filter:'brightness(1.8) drop-shadow(0 0 30px rgba(126,200,255,1))', offset:0.3 },
     { filter:'brightness(1.8) drop-shadow(0 0 40px rgba(126,200,255,1))', offset:0.7 },
     { filter:'brightness(1) drop-shadow(0 0 0 rgba(126,200,255,0))', offset:1 }
-  ], { duration:500 });
+  ], { duration:450 });
   if (State.mode === 'block') registerHit(4, false, true);
-  setTimeout(() => State.blocking = false, 520);
+  setTimeout(() => State.blocking = false, 450);
 }
 
-/* ---------- قفز + جاذبية ---------- */
 function doJump(){
   if (!State.onGround || State.crouching) return;
+  AudioEngine.resume();
   State.onGround = false;
   State.vy = CFG.JUMP_VELOCITY;
   AudioEngine.sfxJump();
@@ -723,16 +878,11 @@ function jumpPhysics(now){
   if (!lastJumpTime) lastJumpTime = now;
   const dt = Math.min((now - lastJumpTime) / 1000, 0.05);
   lastJumpTime = now;
-
   if (!State.onGround){
     State.vy += CFG.GRAVITY * dt;
     State.y += State.vy * dt;
-
     if (State.y >= 0){
-      State.y = 0;
-      State.vy = 0;
-      State.onGround = true;
-      lastJumpTime = 0;
+      State.y = 0; State.vy = 0; State.onGround = true; lastJumpTime = 0;
       AudioEngine.sfxLand();
       playerEl.animate([
         { transform:`translateX(-50%) translateY(0px) scaleY(1)`, offset:0 },
@@ -746,11 +896,9 @@ function jumpPhysics(now){
     applyPlayerTransform();
     State.jumpLoopId = requestAnimationFrame(jumpPhysics);
   } else {
-    lastJumpTime = 0;
-    State.jumpLoopId = null;
+    lastJumpTime = 0; State.jumpLoopId = null;
   }
 }
-
 function applyPlayerTransform(){
   const crouchPart = State.crouching ? 'translateY(12%) scaleY(.85) scaleX(1.05)' : 'scaleY(1) scaleX(1)';
   playerEl.style.transform = `translateX(-50%) translateY(${State.y}px) ${crouchPart}`;
@@ -764,9 +912,9 @@ function shakeScreen(){
 }
 
 /* ============================================================
-   10) تسجيل الضربات
+   6) تسجيل الضربات
    ============================================================ */
-function registerHit(dmg, crit, isBlock, isAir){
+function registerHit(dmg, crit, isBlock, isAir, isMagic){
   if (!State.training.active) return;
   const t = State.training;
   const now = performance.now();
@@ -787,7 +935,7 @@ function registerHit(dmg, crit, isBlock, isAir){
   if (crit) AudioEngine.sfxPain();
   if (t.combo >= 3 && t.combo % 3 === 0) AudioEngine.sfxCombo(t.combo);
 
-  spawnDamageNumber(dmg, crit, isBlock);
+  spawnDamageNumber(dmg, crit, isBlock, isMagic);
   updateTrainingUI();
 }
 
@@ -798,11 +946,11 @@ function registerMiss(){
   updateTrainingUI();
 }
 
-function spawnDamageNumber(dmg, crit, isBlock){
+function spawnDamageNumber(dmg, crit, isBlock, isMagic){
   const rect = dummyEl.getBoundingClientRect();
   const pRect = gameEl.getBoundingClientRect();
   const num = document.createElement('div');
-  num.className = 'dmg-num' + (crit ? ' crit' : '');
+  num.className = 'dmg-num' + (crit ? ' crit' : '') + (isMagic ? ' magic' : '');
   num.textContent = (isBlock ? '🛡 ' : '') + dmg;
   num.style.left = (rect.left - pRect.left + rect.width/2 - 12) + 'px';
   num.style.top  = (rect.top  - pRect.top  + 30) + 'px';
@@ -811,7 +959,7 @@ function spawnDamageNumber(dmg, crit, isBlock){
 }
 
 /* ============================================================
-   11) تحديث الواجهة
+   7) الواجهة + التمرين
    ============================================================ */
 function updateTrainingUI(){
   const t = State.training;
@@ -824,9 +972,6 @@ function updateTrainingUI(){
   document.getElementById('t-dps').textContent = Math.round(t.hits / elapsed * 10) / 10;
 }
 
-/* ============================================================
-   12) بدء/إنهاء التمرين
-   ============================================================ */
 function startTraining(){
   const t = State.training;
   t.active = true;
@@ -869,21 +1014,40 @@ function endTraining(){
 }
 
 /* ============================================================
-   13) ربط الأزرار
+   8) ربط الأزرار — استجابة فورية
    ============================================================ */
 controls.addEventListener('pointerdown', (e) => {
   const btn = e.target.closest('.btn');
   if (!btn) return;
+  e.preventDefault();
   AudioEngine.resume();
   const act = btn.dataset.act;
   if (act === 'punch')  doPunch();
   if (act === 'kick')   doKick();
   if (act === 'block')  doBlock();
   if (act === 'crouch') applyCrouch();
-  if (act === 'jump')   doJump();
-});
+  if (act === 'magic')  doMagic();
+}, { passive: false });
+
 document.addEventListener('pointerup', () => { if (State.crouching) clearCrouch(); });
 
+/* D-Pad */
+dpadEl.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('.dpad-btn');
+  if (!b) return;
+  e.preventDefault();
+  const dir = b.dataset.dir;
+  if (dir === 'up') doJump();
+  if (dir === 'down') applyCrouch();
+  if (dir === 'left' || dir === 'right') {
+    // اتجاهات - لا نغيّر شيئاً من الحركة الحالية، فقط وميض
+    b.animate([{opacity:1},{opacity:.5},{opacity:1}], {duration:150});
+  }
+}, { passive: false });
+dpadEl.addEventListener('pointerup', () => clearCrouch());
+dpadEl.addEventListener('pointercancel', () => clearCrouch());
+
+/* الأوضاع */
 modeBar.addEventListener('click', (e) => {
   const m = e.target.closest('.mode');
   if (!m) return;
@@ -908,8 +1072,41 @@ muteBtn.addEventListener('click', () => {
   AudioEngine.sfxClick();
 });
 
+settingsBtn.addEventListener('click', () => {
+  settingsPanel.classList.toggle('show');
+});
+
+/* إعدادات */
+document.getElementById('opt-size').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  document.querySelectorAll('#opt-size button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  Settings.btnSize = b.dataset.size;
+  Settings.applySize();
+  Settings.save();
+});
+document.getElementById('opt-pos').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  document.querySelectorAll('#opt-pos button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  Settings.btnPos = b.dataset.pos;
+  Settings.applyPos();
+  Settings.save();
+});
+document.getElementById('opt-dir').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  document.querySelectorAll('#opt-dir button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  Settings.dirMode = b.dataset.dir;
+  Settings.applyDir();
+  Settings.save();
+});
+
 /* ============================================================
-   14) لوحة المفاتيح
+   9) لوحة المفاتيح
    ============================================================ */
 document.addEventListener('keydown', (e) => {
   if (e.repeat) return;
@@ -919,6 +1116,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'l' || e.key === 'L') doBlock();
   if (e.key === 's' || e.key === 'S') applyCrouch();
   if (e.key === 'w' || e.key === 'W' || e.key === ' ') doJump();
+  if (e.key === 'f' || e.key === 'F') doMagic();
   if (e.key === 'r' || e.key === 'R') startTraining();
   if (e.key === 'm' || e.key === 'M') muteBtn.click();
 });
@@ -927,9 +1125,18 @@ document.addEventListener('keyup', (e) => {
 });
 
 /* ============================================================
-   15) تهيئة
+   10) تهيئة
    ============================================================ */
 async function initGame(){
+  Settings.load();
+  Settings.applySize();
+  Settings.applyPos();
+  Settings.applyDir();
+  // تحديث أزرار الإعدادات لتطابق المحفوظ
+  document.querySelectorAll('#opt-size button').forEach(b => b.classList.toggle('active', b.dataset.size === Settings.btnSize));
+  document.querySelectorAll('#opt-pos button').forEach(b => b.classList.toggle('active', b.dataset.pos === Settings.btnPos));
+  document.querySelectorAll('#opt-dir button').forEach(b => b.classList.toggle('active', b.dataset.dir === Settings.dirMode));
+
   AudioEngine.init();
   await loadSpritesOptimized();
   const nj = window.SPD && window.SPD.nj;
