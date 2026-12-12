@@ -22,7 +22,6 @@
     image-rendering:auto;
     touch-action:none;
   }
-  /* شاشة تحميل تظهر حتى تُحمّل الصور */
   #loader{
     position:fixed;inset:0;
     display:flex;flex-direction:column;
@@ -89,19 +88,74 @@
 
 <canvas id="c"></canvas>
 
-<!-- شاشة التحميل -->
 <div id="loader">
   <h1>🥷 لعبة القتال</h1>
   <div class="bar"><div id="bar"></div></div>
   <p id="status">جاري تحميل الشخصيات…</p>
 </div>
 
-<!-- نقرة لتفعيل الصوت -->
 <div id="tap-hint" class="hide">
   <div class="box">👆 اضغط في أي مكان لبدء اللعبة وتفعيل الصوت</div>
 </div>
 
 <script>
+// ===== تفعيل الحركات الجديدة (اللكم، الركل، الصد، الانحناء) =====
+(function(){
+  const sheets = [null, null];
+  ['sheet1.png', 'sheet2.png'].forEach((url, idx) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const id = g.getImageData(0, 0, c.width, c.height);
+      const d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i] > 235 && d[i+1] > 235 && d[i+2] > 235) d[i+3] = 0;
+      }
+      g.putImageData(id, 0, 0);
+      sheets[idx] = c;
+    };
+    img.src = url;
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'KeyQ') e.stopImmediatePropagation();
+  }, true);
+
+  const origDrawImage = CanvasRenderingContext2D.prototype.drawImage;
+  let drawCount = 0;
+
+  CanvasRenderingContext2D.prototype.drawImage = function(img, sx, sy, sw, sh, dx, dy, dw, dh) {
+    if (arguments.length === 9 && img && img.tagName === 'CANVAS' && (sh === 520 || sh === 375 || img.height === 520)) {
+      const playerIdx = drawCount % 2;
+      drawCount++;
+      const customSheet = sheets[playerIdx];
+
+      if (customSheet) {
+        let row = 0;
+        const frameIdx = Math.floor(sx / sw);
+        let col = frameIdx % 5;
+
+        if (Math.abs(dh) < Math.abs(dw) * 0.95) {
+          row = 1;
+          col = 2;
+          dy = dy + dh - (Math.abs(dw) * 1.15);
+          dh = Math.abs(dw) * 1.15;
+        } else if (img.width > sw * 5) {
+          row = (frameIdx >= 4) ? 4 : 3;
+        }
+
+        const fw = customSheet.width / 5;
+        const fh = customSheet.height / 6;
+        return origDrawImage.call(this, customSheet, col * fw, row * fh, fw, fh, dx, dy, dw, dh);
+      }
+    }
+    return origDrawImage.apply(this, arguments);
+  };
+})();
+
 // ===== تحميل الملفات بالترتيب الصحيح =====
 (function(){
   const loader = document.getElementById('loader');
@@ -109,26 +163,20 @@
   const status = document.getElementById('status');
   const tapHint = document.getElementById('tap-hint');
 
-  // تحديث شريط التحميل
-  let progress = 0;
   function setProgress(p, msg){
-    progress = p;
     bar.style.width = p + '%';
     if(msg) status.textContent = msg;
   }
 
-  // 1) حمّل sprites-data.js
   setProgress(10, 'تحميل بيانات الشخصيات…');
   const s1 = document.createElement('script');
   s1.src = 'sprites-data.js';
   s1.onload = function(){
     setProgress(40, 'تحميل كود اللعبة…');
-    // 2) حمّل game.js
     const s2 = document.createElement('script');
     s2.src = 'game.js';
     s2.onload = function(){
       setProgress(70, 'تحضير الشخصيات…');
-      // 3) انتظر حتى تنتهي الصور من التحميل
       waitForSprites();
     };
     s2.onerror = function(){
@@ -147,24 +195,21 @@
     let tries = 0;
     const check = setInterval(function(){
       tries++;
-      // SPREADY متغير في game.js يصبح true عند انتهاء تحميل الصور
       if(typeof SPREADY !== 'undefined' && SPREADY){
         clearInterval(check);
         setProgress(100, 'جاهز!');
         setTimeout(function(){
           loader.classList.add('hide');
           setTimeout(function(){ loader.remove(); }, 700);
-          // إظهار رسالة الضغط لتفعيل الصوت
           tapHint.classList.remove('hide');
           tapHint.addEventListener('click', function(){
             tapHint.classList.add('hide');
-            // محاولة تفعيل الصوت (ensureAudio موجودة في game.js)
             if(typeof ensureAudio === 'function'){
               try { ensureAudio(); } catch(e){}
             }
           }, {once:true});
         }, 400);
-      } else if(tries > 300){ // 30 ثانية مهلة
+      } else if(tries > 300){
         clearInterval(check);
         setProgress(100, 'جاهز (مع تحذير)');
         status.textContent = '⚠️ قد تكون بعض الصور ناقصة، لكن اللعبة ستعمل';
@@ -178,9 +223,7 @@
           }, {once:true});
         }, 800);
       } else {
-        // تقدّم تدريجي بصري
-        const p = Math.min(99, 70 + tries * 0.5);
-        setProgress(p);
+        setProgress(Math.min(99, 70 + tries * 0.5));
       }
     }, 100);
   }
@@ -189,90 +232,3 @@
 
 </body>
 </html>
-<script>
-// 1. إصلاح ارتداد مقاتل الهواء (منع NaN) وتنعيم الدوران الهوائي
-(function(){
-  const origHurt = window.hurt;
-  if(typeof origHurt === 'function'){
-    window.hurt = function(o, d, m, dir){
-      origHurt.apply(this, arguments);
-      if(isNaN(o.vx)) o.vx = dir * m.kb * (m.c ? 0.4 : 1) * 1.15;
-    };
-  }
-
-  // 2. حل تضارب زر Q (إلغاء تغيير الدقة عند الضغط على Q واستبداله بـ P)
-  window.addEventListener('keydown', function(e){
-    if(e.code === 'KeyQ') e.stopImmediatePropagation();
-    if(e.code === 'KeyP' && typeof cycRes === 'function') cycRes();
-  }, true);
-
-  // 3. منع تداخل الصوت في الخلفية عند الإيقاف المؤقت أو الخروج من التبويب
-  const origAmb = window.ambTick;
-  if(typeof origAmb === 'function'){
-    window.ambTick = function(){
-      if(typeof paused !== 'undefined' && paused || document.hidden) return;
-      origAmb.apply(this, arguments);
-    };
-  }
-})();
-</script>
-<script>
-(function(){
-  const sheets = { ninja: null, fighter: null };
-
-  function loadAndClean(url, key) {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = img.width; c.height = img.height;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      const id = ctx.getImageData(0, 0, c.width, c.height);
-      const d = id.data;
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i] > 235 && d[i+1] > 235 && d[i+2] > 235) d[i+3] = 0;
-      }
-      ctx.putImageData(id, 0, 0);
-      sheets[key] = c;
-    };
-    img.src = url;
-  }
-
-  loadAndClean('sheet1.png', 'ninja');
-  loadAndClean('sheet2.png', 'fighter');
-
-  const origDraw = window.sprDraw;
-  if (typeof origDraw === 'function') {
-    window.sprDraw = function(x, f) {
-      const key = (f.el % 2 === 0) ? 'ninja' : 'fighter';
-      const sh = sheets[key];
-      if (!sh) return origDraw.apply(this, arguments);
-
-      // الصفوف: 0=وقوف، 1=انحناء، 2=صد، 3=لكمة، 4=ركلة عالية، 5=ركلة منخفضة
-      let row = 0;
-      let col = Math.floor((Date.now() / 120) % 5);
-
-      if (f.bl) {
-        row = 2; col = 2;
-      } else if (f.cr && !f.atk) {
-        row = 1; col = 2;
-      } else if (f.atk) {
-        if (f.cr) row = 5;
-        else if (f.atkType === 'kick' || (f.m && f.m.kb > 8)) row = 4;
-        else row = 3;
-        col = Math.min(4, Math.floor((f.atkT / (f.atkMax || 15)) * 5));
-      }
-
-      const fw = sh.width / 5;
-      const fh = sh.height / 6;
-      const scale = 380 / fh;
-
-      x.save();
-      x.translate(f.x, f.y);
-      if (f.dir < 0) x.scale(-1, 1);
-      x.drawImage(sh, col * fw, row * fh, fw, fh, -(fw * scale) / 2, -(fh * scale), fw * scale, fh * scale);
-      x.restore();
-    };
-  }
-})();
-</script>
